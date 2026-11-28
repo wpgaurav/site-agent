@@ -120,4 +120,66 @@ PHP files pass lint on PHP 8.3 and 8.5.
 
 ## Delivery receipt
 
-Pending.
+Published on November 28, 2026 from merge commit `1060084` and annotated tag `v1.2.0`, after
+[pull request #16](https://github.com/wpgaurav/site-agent/pull/16).
+
+**CI.** The merge tree is identical to the tested head `4debae4`. Both the PR run `46123319498`
+and the merge-commit run `46123532961` passed all three WordPress jobs, on PHP 8.0, 8.3 and 8.5.
+Two earlier runs on the PR failed before any test failed:
+
+- `setup-php` could not download WP-CLI on two runners. The workflow now installs the same
+  pinned WP-CLI 2.12.0, checked against its published SHA-512, whenever `wp` is missing.
+- The translation template still carried line references from before the companion license
+  change. It was regenerated, which also gave the plugin package the checksum above.
+
+**GitHub.** The [GitHub release](https://github.com/wpgaurav/site-agent/releases/tag/v1.2.0) is
+published and stable, and it is the repository's latest release. Fresh downloads of both assets
+matched the local builds byte for byte.
+
+**Store.** FluentCart post 1180328, free variation 131.
+
+- The upload went through FluentCart Pro's R2 driver from the server, so the keys stayed there.
+  Before the upload, the object key `site-agent-1.2.0.zip` answered 404. Afterwards the stored
+  object read back as 887,485 bytes with the same SHA-256, before any row pointed at it.
+- One transaction, guarded by the previous state (1.1.0, download 569):
+  - created download **633** (serial 10);
+  - set `license_settings.version = 1.2.0` and `global_update_file = 633`;
+  - prepended the 1.2.0 changelog.
+  Download 569 and `site-agent-1.1.0.zip` remain for rollback.
+- R2 reconcile (dry run): both referenced objects were kept. It also reported three older
+  objects that no row references (`site-agent-0.5.1.zip`, `site-agent-0.5.2.zip` and
+  `site-agent-1.0.0.zip`). They predate this release and were not deleted.
+- The server staging copy was removed after verification.
+
+**Licensed check: 13 of 13**, with release-verification license 134 (customer 0, order 0). It was
+enabled with a fresh key that never left the server, then activated for a reserved example.net
+site; the verifier's newest active activation was confirmed to be license 134's. The checks:
+
+- the store offers 1.2.0 with `license_status` valid;
+- the package is an off-site HTTPS R2 address, not the `?fluent-cart=` route;
+- the package has the exact bytes, a single `site-agent` root and version 1.2.0;
+- an invalid activation gets no package.
+
+Afterwards the activation and the example.net site row were removed, and license 134 was
+disabled with a rotated key and 0 activations. The 7 customer activations were unchanged
+(fingerprint `43fe0c4302e890ad` before and after).
+
+**gauravtiwari.org** moved from 1.1.0 to 1.2.0 on November 28, 2026, at about 08:15 UTC.
+
+- The live folder held exactly 1.1.0's 397 files, so nothing written at runtime was lost.
+- The GitHub asset was staged beside `plugins/` and matched the release SHA-256. All 297 PHP
+  files passed PHP 8.3 and 8.5 lint before an atomic folder swap.
+- OPcache was then cleared for all 297 files from inside the LiteSpeed PHP 8.5 web process.
+- Backup: `~/backups/site-agent-1.1.0-20261128T081332`.
+- The settings were kept: the option's hash was the same before and after. The seven new groups
+  are off, MCP Adapter compatibility has nothing allowed, and the Fluent hub filters are
+  registered.
+- Site context answered over the site's OAuth MCP connection and reported Site Agent 1.2.0.
+- The redesigned Tools > Site Agent screen rendered on the live site. Its Plugins tab listed
+  GeneratePress AI and FluentCRM as waiting for the MCP Adapter.
+- This site has no active PHP error log (its WordPress debug log was last written in June), so
+  the checks were functional only.
+
+**Not done in this delivery.** WordPress's bulk upgrader was not run under `.maintenance` on
+gauravtiwari.org, because that would put the live site in maintenance mode. The verifier confirmed
+the package URL is off-site R2, which `.maintenance` cannot block.
