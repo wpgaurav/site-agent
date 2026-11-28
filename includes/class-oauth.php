@@ -452,7 +452,7 @@ final class OAuth {
 				}
 			}
 		}
-		wp_safe_redirect( add_query_arg( 'oauth_clients_removed', 1, admin_url( 'tools.php?page=site-agent#site-agent-oauth' ) ) );
+		wp_safe_redirect( add_query_arg( 'oauth_clients_removed', 1, Admin::url( 'connections' ) ) );
 		exit;
 	}
 
@@ -617,16 +617,23 @@ final class OAuth {
 
 	private static function consent( array $request, string $nonce_action ): void {
 		$labels = array(
-			'content_write' => __( 'Create drafts and edit posts, pages, terms and media', 'site-agent' ),
-			'file_read'     => __( 'Read plugin and theme source files', 'site-agent' ),
-			'file_write'    => __( 'Change plugin and theme source files', 'site-agent' ),
-			'php_execute'   => __( 'Run PHP with full server privileges', 'site-agent' ),
-			'cli_execute'   => __( 'Run WP-CLI commands', 'site-agent' ),
-			'bricks'        => __( 'Use Bricks Builder tools', 'site-agent' ),
-			'core_support'  => __( 'Check Core Support tickets and feature requests, send team alerts and work the roadmap', 'site-agent' ),
-			'core_forms'    => __( 'Create and edit Core Forms forms and actions, test actions and read entries', 'site-agent' ),
-			'core_commerce' => __( 'Manage Core Commerce products, licenses, orders and client invoices', 'site-agent' ),
-			'core_tables'   => __( 'Create, edit, publish and manage Core Tables tables', 'site-agent' ),
+			'content_write'    => __( 'Create drafts and edit posts, pages, terms and media', 'site-agent' ),
+			'file_read'        => __( 'Read plugin and theme source files', 'site-agent' ),
+			'file_write'       => __( 'Change plugin and theme source files', 'site-agent' ),
+			'php_execute'      => __( 'Run PHP with full server privileges', 'site-agent' ),
+			'cli_execute'      => __( 'Run WP-CLI commands', 'site-agent' ),
+			'bricks'           => __( 'Use Bricks Builder tools', 'site-agent' ),
+			'core_support'     => __( 'Check Core Support tickets and feature requests, send team alerts and work the roadmap', 'site-agent' ),
+			'core_forms'       => __( 'Create and edit Core Forms forms and actions, test actions and read entries', 'site-agent' ),
+			'core_commerce'    => __( 'Manage Core Commerce products, licenses, orders and client invoices', 'site-agent' ),
+			'core_tables'      => __( 'Create, edit, publish and manage Core Tables tables', 'site-agent' ),
+			'generatepress_ai' => __( 'Build and edit GeneratePress and GenerateBlocks layouts, styles, menus, forms and staged content changes', 'site-agent' ),
+			'fluent_crm'       => __( 'Use FluentCRM\'s own tools: contacts, lists, tags, campaigns and automations', 'site-agent' ),
+			'fluent_cart'      => __( 'Use FluentCart\'s own tools: orders, products, customers, subscriptions, refunds and reports', 'site-agent' ),
+			'fluent_community' => __( 'Use FluentCommunity\'s own tools: spaces, posts, comments, members and courses', 'site-agent' ),
+			'fluent_player'    => __( 'Use FluentPlayer\'s own tools: media, playlists, presets and analytics', 'site-agent' ),
+			'acf'              => __( 'Use ACF\'s own tools: field groups, post types, taxonomies and their content', 'site-agent' ),
+			'rank_math'        => __( 'Use Rank Math\'s own tools: SEO audits, post SEO, schema, sitemaps, redirections and settings', 'site-agent' ),
 		);
 		$host   = (string) wp_parse_url( $request['redirect_uri'], PHP_URL_HOST );
 		$body   = '<p>' . sprintf(
@@ -1082,7 +1089,7 @@ final class OAuth {
 				wp_die( esc_html__( 'The connection changed. Try again.', 'site-agent' ), '', array( 'response' => 503 ) );
 			}
 		}
-		wp_safe_redirect( add_query_arg( 'oauth_revoked', 1, admin_url( 'tools.php?page=site-agent#site-agent-oauth' ) ) );
+		wp_safe_redirect( add_query_arg( 'oauth_revoked', 1, Admin::url( 'connections' ) ) );
 		exit;
 	}
 }

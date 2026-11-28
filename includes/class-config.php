@@ -19,22 +19,29 @@ final class Config {
 
 	public static function defaults(): array {
 		return array(
-			'enabled'       => false,
-			'url_auth'      => false,
+			'enabled'          => false,
+			'url_auth'         => false,
 			// OAuth is the recommended way to connect, so it is on whenever Site Agent itself is enabled.
-			'oauth'         => true,
-			'content_write' => false,
-			'file_read'     => false,
-			'file_write'    => false,
-			'php_execute'   => false,
-			'cli_execute'   => false,
-			'bricks'        => false,
-			'core_support'  => false,
-			'core_forms'    => false,
-			'core_commerce' => false,
-			'core_tables'   => false,
-			'audit_enabled' => true,
-			'delete_data'   => false,
+			'oauth'            => true,
+			'content_write'    => false,
+			'file_read'        => false,
+			'file_write'       => false,
+			'php_execute'      => false,
+			'cli_execute'      => false,
+			'bricks'           => false,
+			'core_support'     => false,
+			'core_forms'       => false,
+			'core_commerce'    => false,
+			'core_tables'      => false,
+			'generatepress_ai' => false,
+			'fluent_crm'       => false,
+			'fluent_cart'      => false,
+			'fluent_community' => false,
+			'fluent_player'    => false,
+			'acf'              => false,
+			'rank_math'        => false,
+			'audit_enabled'    => true,
+			'delete_data'      => false,
 		);
 	}
 
@@ -82,6 +89,12 @@ final class Config {
 			return false;
 		}
 		if ( 'core_tables' === $group && ! Core_Tables::available() ) {
+			return false;
+		}
+		if ( 'generatepress_ai' === $group && ! GeneratePress_AI::available() ) {
+			return false;
+		}
+		if ( isset( Router::PARTNERS[ $group ] ) && ! Router::available( $group ) ) {
 			return false;
 		}
 		if ( in_array( $group, self::CODE_GROUPS, true ) && self::code_locked() ) {

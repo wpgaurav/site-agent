@@ -51,7 +51,7 @@ final class Diagnostics {
 				$count ? 'ok' : 'warning',
 				$count
 					/* translators: %d: number of Application Passwords. */
-					? sprintf( _n( 'You have %d Application Password. Use the test below to confirm the server passes it to WordPress.', 'You have %d Application Passwords. Use the test below to confirm the server passes them to WordPress.', $count, 'site-agent' ), $count )
+					? sprintf( _n( 'You have %d Application Password. Use Test connection on the Connections tab to confirm the server passes it to WordPress.', 'You have %d Application Passwords. Use Test connection on the Connections tab to confirm the server passes them to WordPress.', $count, 'site-agent' ), $count )
 					: __( 'You have no Application Passwords yet. Create a dedicated one in your profile.', 'site-agent' )
 			);
 		}

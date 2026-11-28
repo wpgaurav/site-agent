@@ -37,6 +37,7 @@ foreach ( $site_agent_sites as $site_agent_site ) {
 		delete_option( 'site_agent_audit' );
 		delete_option( 'site_agent_license' );
 		delete_option( 'site_agent_token_scopes' );
+		delete_option( 'site_agent_adapter_plugins' );
 	}
 	if ( is_multisite() ) {
 		restore_current_blog();
