@@ -3,7 +3,7 @@ Contributors: wpgaurav
 Tags: mcp, developer-tools, ai, automation
 Requires at least: 6.9
 Requires PHP: 8.0
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,6 +63,9 @@ Disable Site Agent or revoke its Application Password. An emergency SITE_AGENT_D
 Get the free checkout license from https://gauravtiwari.org/product/site-agent/ and activate it under Tools > Site Agent. FluentCart supplies automatic updates through protected HTTPS packages. The Update URI protects against unrelated WordPress.org slug matches. Manual release ZIP updates remain available. Licensing never disables the developer tools.
 
 == Changelog ==
+
+= 1.2.1 =
+* Changed: "Not recommended." now stands out in red on the URL authentication switch and the Application Password connection card.
 
 = 1.2.0 =
 * Changed: Tools > Site Agent is redesigned in the style of Core Support's screens, with sections for Overview, Tools, Connections, Plugins, Activity, and License and updates. The Overview shows the endpoint with per-app connection instructions, status and diagnostics. Each section saves on its own, so saving one never resets another.

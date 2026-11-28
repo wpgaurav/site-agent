@@ -162,7 +162,7 @@ final class Admin {
 		);
 		return array(
 			'enabled'          => array( __( 'Enable Site Agent', 'site-agent' ), __( 'Allow authenticated administrators to connect and use the tools selected below.', 'site-agent' ) ),
-			'url_auth'         => array( __( 'URL authentication', 'site-agent' ), __( 'Not recommended. Allow Base64-encoded username and Application Password credentials in the MCP endpoint auth query parameter. The password is only encoded, and URLs can be recorded in client history, chats and server logs. Use OAuth connections instead whenever the client supports them.', 'site-agent' ) ),
+			'url_auth'         => array( __( 'URL authentication', 'site-agent' ), __( 'Allow Base64-encoded username and Application Password credentials in the MCP endpoint auth query parameter. The password is only encoded, and URLs can be recorded in client history, chats and server logs. Use OAuth connections instead whenever the client supports them.', 'site-agent' ) ),
 			'oauth'            => array( __( 'OAuth connections (recommended)', 'site-agent' ), __( 'On by default. Let MCP clients that support OAuth, such as Claude and ChatGPT connectors, connect by signing in here. An administrator approves each client on a consent screen and picks its tool groups. Clients get one-hour access tokens and refresh tokens that end after 30 days without use. No password is shared with the client.', 'site-agent' ) ),
 			'content_write'    => array( __( 'Content writes', 'site-agent' ), __( 'Create drafts, edit posts or pages, set terms, featured images and SEO fields, and import media. Edits to live posts are staged as autosaves unless a status is passed explicitly.', 'site-agent' ) ),
 			'file_read'        => array( __( 'Source inspection', 'site-agent' ), __( 'Read plugin, theme and must-use plugin source files. Source files can contain sensitive data.', 'site-agent' ) ),
@@ -195,6 +195,8 @@ final class Admin {
 	);
 	/** Switches that grant code execution, or put credentials in URLs. */
 	const DANGEROUS = array( 'url_auth', 'file_write', 'php_execute', 'cli_execute' );
+	/** Switches whose description opens with "Not recommended." in red. */
+	const NOT_RECOMMENDED = array( 'url_auth' );
 
 	public static function render(): void {
 		if ( ! Permissions::administrator() ) {
@@ -372,7 +374,9 @@ final class Admin {
 		$switches = static function ( array $keys ) use ( $controls, $config ): string {
 			$html = '<div class="sa-switches">';
 			foreach ( $keys as $key ) {
-				$toggle = Ui::toggle( 'sa-' . $key, Config::OPTION . '[' . $key . ']', ! empty( $config[ $key ] ), $controls[ $key ][0], $controls[ $key ][1], self::group_note( $key ) );
+				$hint   = in_array( $key, self::NOT_RECOMMENDED, true ) ? '' : $controls[ $key ][1];
+				$note   = in_array( $key, self::NOT_RECOMMENDED, true ) ? '<span class="sa-hint">' . Ui::not_recommended( $controls[ $key ][1] ) . '</span>' : '';
+				$toggle = Ui::toggle( 'sa-' . $key, Config::OPTION . '[' . $key . ']', ! empty( $config[ $key ] ), $controls[ $key ][0], $hint, $note . self::group_note( $key ) );
 				$html  .= in_array( $key, self::DANGEROUS, true ) ? str_replace( 'class="sa-switch"', 'class="sa-switch is-danger"', $toggle ) : $toggle;
 			}
 			return $html . '</div>';
@@ -587,7 +591,11 @@ final class Admin {
 			__( 'Connect with an Application Password', 'site-agent' ),
 			Ui::body( $steps ) . Ui::body( $converter ) . Ui::body( $example ) . Ui::body( $url_guide ),
 			'key',
-			__( 'Not recommended. For apps that cannot sign in with OAuth.', 'site-agent' )
+			'',
+			'',
+			'',
+			'',
+			Ui::not_recommended( __( 'For apps that cannot sign in with OAuth.', 'site-agent' ) )
 		);
 	}
 

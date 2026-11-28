@@ -53,9 +53,10 @@ final class Ui {
 	/**
 	 * A card. $body, $actions and $footer are trusted markup.
 	 */
-	public static function card( string $title, string $body, string $icon = '', string $subtitle = '', string $actions = '', string $footer = '', string $id = '' ): string {
-		$head = '<div class="sa-card-header"><div><h2 class="sa-card-title">' . self::icon( $icon ) . esc_html( $title ) . '</h2>'
-			. ( '' !== $subtitle ? '<p class="sa-card-subtitle">' . esc_html( $subtitle ) . '</p>' : '' ) . '</div>' . $actions . '</div>';
+	public static function card( string $title, string $body, string $icon = '', string $subtitle = '', string $actions = '', string $footer = '', string $id = '', string $subtitle_html = '' ): string {
+		$subtitle = '' !== $subtitle_html ? $subtitle_html : esc_html( $subtitle );
+		$head     = '<div class="sa-card-header"><div><h2 class="sa-card-title">' . self::icon( $icon ) . esc_html( $title ) . '</h2>'
+			. ( '' !== $subtitle ? '<p class="sa-card-subtitle">' . $subtitle . '</p>' : '' ) . '</div>' . $actions . '</div>';
 		return '<section class="sa-card"' . ( '' !== $id ? ' id="' . esc_attr( $id ) . '"' : '' ) . '>' . $head . $body
 			. ( '' !== $footer ? '<div class="sa-card-footer">' . $footer . '</div>' : '' ) . '</section>';
 	}
@@ -105,6 +106,11 @@ final class Ui {
 			$html .= '<div><p class="sa-datagrid-title">' . esc_html( $label ) . '</p><p class="sa-datagrid-content">' . $value . '</p></div>';
 		}
 		return $html . '</div>';
+	}
+
+	/** "Not recommended." in the red accent, before the text that explains it. */
+	public static function not_recommended( string $text = '' ): string {
+		return '<strong class="sa-not-recommended">' . esc_html__( 'Not recommended.', 'site-agent' ) . '</strong>' . ( '' !== $text ? ' ' . esc_html( $text ) : '' );
 	}
 
 	/** A checkbox drawn as a switch. $note is trusted markup shown under the description. */
