@@ -38,3 +38,27 @@ Agent tools are on".
 
 The archive has the same 535 entries as 1.2.0 and 1.2.1 under a single `site-agent` root, and
 says 1.2.2 in its header, constant and stable tag.
+
+## Delivery receipt
+
+Published on November 28, 2026 from merge commit `81d7751` and annotated tag `v1.2.2`, after
+[pull request #19](https://github.com/wpgaurav/site-agent/pull/19). It shipped before CI finished;
+the PR run `46127623920` and the merge-commit run `46127628607` both passed afterwards.
+
+- **GitHub.** The [release](https://github.com/wpgaurav/site-agent/releases/tag/v1.2.2) is
+  published with both assets, and fresh downloads matched the local builds byte for byte.
+- **Store.** Uploaded to R2 as `site-agent-1.2.2.zip` and read back with the same size and
+  SHA-256. One guarded transaction (expected 1.2.1, download 634) created download **635**, set
+  the updater version and file, and prepended the changelog. Download 634 remains for rollback.
+- **Licensed check: 13 of 13** with license 134, disabled again afterwards with 0 activations and
+  no leftover example.net site row. Customer fingerprint `43fe0c4302e890ad` (7 active) unchanged.
+
+**gauravtiwari.org** moved from 1.2.0 to 1.2.2 on November 28, 2026, at about 08:52 UTC.
+
+- The live folder held exactly 1.2.0's 458 files. The GitHub asset matched the release SHA-256,
+  and all 297 PHP files passed PHP 8.3 and 8.5 lint before an atomic folder swap.
+- Backup: `~/backups/site-agent-1.2.0-20261128T085147`.
+- OPcache was cleared for all 297 files from the LiteSpeed PHP 8.5 web process.
+- From the web process, GeneratePress AI reported `ready` and registered, with the
+  `fluent-crm` and `generatepress-ai` servers on Site Agent's adapter. Its settings screen showed
+  the site ready, with 68 abilities exposed.
