@@ -452,7 +452,7 @@ final class OAuth {
 				}
 			}
 		}
-		wp_safe_redirect( add_query_arg( 'oauth_clients_removed', 1, admin_url( 'tools.php?page=site-agent#site-agent-oauth' ) ) );
+		wp_safe_redirect( add_query_arg( 'oauth_clients_removed', 1, Admin::url( 'connections' ) ) );
 		exit;
 	}
 
@@ -1089,7 +1089,7 @@ final class OAuth {
 				wp_die( esc_html__( 'The connection changed. Try again.', 'site-agent' ), '', array( 'response' => 503 ) );
 			}
 		}
-		wp_safe_redirect( add_query_arg( 'oauth_revoked', 1, admin_url( 'tools.php?page=site-agent#site-agent-oauth' ) ) );
+		wp_safe_redirect( add_query_arg( 'oauth_revoked', 1, Admin::url( 'connections' ) ) );
 		exit;
 	}
 }

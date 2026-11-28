@@ -65,6 +65,8 @@ Get the free checkout license from https://gauravtiwari.org/product/site-agent/ 
 == Changelog ==
 
 = 1.2.0 =
+* Changed: Tools > Site Agent is redesigned in the style of Core Support's screens, with sections for Overview, Tools, Connections, Plugins, Activity, and License and updates. The Overview shows the endpoint with per-app connection instructions, status and diagnostics. Each section saves on its own, so saving one never resets another.
+* Added: The AI app companion ships inside the plugin. Download it from the Overview: the package points at this site's own endpoint and contains no credentials.
 * Added: Router tools for six plugins' own MCP, each behind its own opt-in tools group: FluentCRM, FluentCart, FluentCommunity, FluentPlayer, ACF and Rank Math. Each plugin gets <slug>-read and <slug>-write, with a help action that returns the plugin's own instructions and the input schema of any action, so one connection reaches them all with a short tool list. Actions come from the plugin's own MCP server when it runs on Site Agent's adapter, otherwise from its MCP-public abilities, so the plugin's own MCP switch and permission checks decide what is served.
 * Added: Fluent plugins' MCP screens lead with Site Agent's one URL and OAuth sign-in while FluentHub is not active, through FluentHub's published hub filters, and their FluentHub and adapter prompts name Site Agent.
 * Added: An Automatic choice for MCP Adapter compatibility: every plugin whose own MCP is switched on gets Site Agent's adapter. Site Agent also defines WP_MCP_VERSION for these plugins and starts early enough for plugins that look for the adapter at plugins_loaded priority 0.

@@ -4,7 +4,23 @@ Prepared November 28, 2026. Not yet published: GitHub, FluentCart and live insta
 separately.
 
 Site Agent 1.2.0 lets plugins that ship their own MCP work through Site Agent, and lets plugins
-that need the official MCP Adapter plugin find Site Agent's bundled copy instead.
+that need the official MCP Adapter plugin find Site Agent's bundled copy instead. It also
+redesigns Tools > Site Agent and ships the AI app companion inside the plugin.
+
+- **Redesigned settings screen** in the style of Core Support's admin screens. It has a page
+  header, section tabs (Overview, Tools, Connections, Plugins, Activity, License and updates),
+  cards, switches and a data grid.
+  - The Overview leads with the endpoint, per-app connection instructions, status and
+    diagnostics.
+  - Settings, adapter choices and password limits save in separate settings groups, so saving
+    one section never resets another.
+  - Styles and Tabler icons (MIT) load only on this screen and are scoped to `.sa-admin`.
+- **The AI app companion ships inside the plugin.** An administrator downloads it from the
+  Overview, and the package is built on request with this site's endpoint in place of
+  gauravtiwari.org's.
+  - It holds the same 10 files as the release companion and no credentials.
+  - The download is nonce-checked and administrator-only, and uses PclZip when ZipArchive is
+    missing.
 
 - **MCP Adapter compatibility** (`site_agent_adapter_plugins`, empty by default). Plugins that
   look for the official adapter, such as GeneratePress AI, run their own MCP servers on Site
@@ -64,28 +80,43 @@ were left as they were.
 
 ## Local validation
 
-- **173 PHPUnit tests** passed on PHP 8.3 and 8.5 against the marked disposable fixture, with
-  1,784 assertions and 8 skips as before.
+- **176 PHPUnit tests** passed on PHP 8.3 and 8.5 against the marked disposable fixture, with
+  1,839 assertions and 8 skips as before.
   - The new end-to-end cases run WordPress in separate processes. They cover a consumer built
     for the official adapter, the allowlist and Automatic, an official adapter keeping its place,
     a FluentCRM stand-in's own server through router tools, an ACF stand-in from abilities alone,
     and GeneratePress AI schema publishing.
   - `FluentHubTest` covers the hub state, turning on, refusals and the wording.
+  - `CompanionTest` checks that every companion file names this site's endpoint, never the
+    source site's, and carries no credential. It also checks that the ZIP holds exactly those
+    files under one root.
 - **Other checks:** Composer strict validation, the regenerated runtime (unchanged), PHP syntax,
   WordPress coding standards, skill validation (13 skills, 99 files, 74 pinned imports), the
   translation template check, the 9 JavaScript tests, and the artifact and HTTP-fixture guard
   tests.
 - `tests/http-smoke.py` passed in full against the fixture served over HTTP with every group on.
+- **In a browser**, against the same fixture: all six sections rendered at 1440 pixels and at
+  375 pixels, with no page-level horizontal scroll.
+  - A Tools save returned to the Tools tab with "Settings saved." It stored the change and left
+    the adapter choice and password limits alone.
+  - The Overview download returned a valid `site-agent-companion-1.2.0.zip`.
 - PHP 8.0 runs in CI only; there is no local 8.0 binary.
 
 | Local artifact | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `site-agent-1.2.0.zip` | 833154 | `a8d6e299f20f4d2229bda19f8b7335abb7f3ed4a5dd1f37e786a58e603d1c73a` |
+| `site-agent-1.2.0.zip` | 887485 | `e9b5af4665bad019620fa12af17f9b7d4627896e85e34498d3b40f4585ea23bf` |
 | `site-agent-companion-1.2.0.zip` | 23323 | `522d6d200818b34b10dd2680a656307ff1342210391034ac779f7df95077208c` |
 
-The WordPress archive has 470 entries under a single `site-agent` root. That is 1.1.0's 466
-plus the four new classes, and nothing else changed in the list. Its header, constant and stable
-tag all say 1.2.0, and its 294 PHP files pass lint on PHP 8.3 and 8.5.
+The WordPress archive has 535 entries under a single `site-agent` root. That is 1.1.0's 466
+plus:
+
+- the seven new classes;
+- the admin stylesheet and script;
+- 42 icons with their MIT license;
+- the companion source (`companion/site-agent/`).
+
+Nothing from 1.1.0 was removed. Its header, constant and stable tag all say 1.2.0, and its 297
+PHP files pass lint on PHP 8.3 and 8.5.
 
 ## Delivery receipt
 

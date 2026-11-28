@@ -35,6 +35,9 @@ class BuildArtifactsTest(unittest.TestCase):
         for name in ('assets', 'includes', 'languages', 'runtime', 'skills'):
             (self.root / name).mkdir()
             (self.root / name / 'fixture.txt').write_text(name)
+        # The companion ships inside the plugin, so the plugin build needs its source too.
+        (self.root / 'companion/site-agent').mkdir(parents=True)
+        (self.root / 'companion/site-agent/fixture.txt').write_text('companion')
         (self.root / 'includes/class-updater.php').write_text("<?php\nconst PUBLIC_KEY = '';\n")
         (self.root / '.env').write_text('must not be packaged')
         self.commands = self.root / 'commands'
@@ -71,6 +74,7 @@ class BuildArtifactsTest(unittest.TestCase):
         )
 
     def companion_fixture(self):
+        shutil.rmtree(self.root / 'companion')
         shutil.copytree(ROOT / 'companion', self.root / 'companion')
         source = self.root / 'companion/site-agent'
         for name in ('plugin.json', '.codex-plugin/plugin.json'):
@@ -138,6 +142,7 @@ os.execv({real_mv!r}, [{real_mv!r}] + sys.argv[1:])
             self.assertIsNone(archive.testzip())
             self.assertIn('site-agent/site-agent.php', archive.namelist())
             self.assertIn('site-agent/skills/fixture.txt', archive.namelist())
+            self.assertIn('site-agent/companion/site-agent/fixture.txt', archive.namelist())
             self.assertNotIn('site-agent/.env', archive.namelist())
             self.assertNotIn('site-agent/bin/build.sh', archive.namelist())
             self.assertTrue(all(name.startswith('site-agent/') for name in archive.namelist()))

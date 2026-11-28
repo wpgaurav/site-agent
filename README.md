@@ -12,6 +12,8 @@ Site Agent is free and open source. The complete release ZIP and a free automati
 
 The current source builds `site-agent-companion-1.2.0.zip` from `companion/site-agent/`. It supplies the approved icon, a credential-free MCP connection and a WordPress workflow skill for compatible ChatGPT/Codex hosts. The skill covers site inspection, raw-content audits, draft preparation, hash-checked edits and enabled developer tools.
 
+Since 1.2.0 the companion also ships inside the plugin. Under Tools → Site Agent → Overview, an administrator downloads a copy for their own site: `Companion` packages `companion/site-agent/` on request and replaces the source endpoint (`https://gauravtiwari.org/wp-json/site-agent/v1/mcp`) with the site's own in every JSON and Markdown file. The download is nonce-checked and administrator-only, and like the release asset it contains no credentials.
+
 This companion archive is separate from the WordPress installable ZIP and contains no credentials. With OAuth connections on (0.4.0+), an OAuth-capable host signs in through WordPress and needs nothing else. Otherwise, authentication is configured privately through the host with a WordPress Application Password in a Basic Authorization header or an explicitly enabled authenticated URL. ChatGPT web compatibility with credential-bearing URLs has not been verified.
 
 Build and validate the companion with `python3 bin/build-companion.py`. Never include credentials in its manifests or archive.
