@@ -3,7 +3,7 @@ Contributors: wpgaurav
 Tags: mcp, developer-tools, ai, automation
 Requires at least: 6.9
 Requires PHP: 8.0
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -64,7 +64,7 @@ Get the free checkout license from https://gauravtiwari.org/product/site-agent/ 
 
 == Changelog ==
 
-= Unreleased =
+= 1.2.0 =
 * Added: Router tools for six plugins' own MCP, each behind its own opt-in tools group: FluentCRM, FluentCart, FluentCommunity, FluentPlayer, ACF and Rank Math. Each plugin gets <slug>-read and <slug>-write, with a help action that returns the plugin's own instructions and the input schema of any action, so one connection reaches them all with a short tool list. Actions come from the plugin's own MCP server when it runs on Site Agent's adapter, otherwise from its MCP-public abilities, so the plugin's own MCP switch and permission checks decide what is served.
 * Added: Fluent plugins' MCP screens lead with Site Agent's one URL and OAuth sign-in while FluentHub is not active, through FluentHub's published hub filters, and their FluentHub and adapter prompts name Site Agent.
 * Added: An Automatic choice for MCP Adapter compatibility: every plugin whose own MCP is switched on gets Site Agent's adapter. Site Agent also defines WP_MCP_VERSION for these plugins and starts early enough for plugins that look for the adapter at plugins_loaded priority 0.
