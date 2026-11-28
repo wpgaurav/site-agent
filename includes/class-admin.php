@@ -86,6 +86,16 @@ final class Admin {
 		);
 		register_setting(
 			'site_agent',
+			Adapter_Bridge::OPTION,
+			array(
+				'type'              => 'array',
+				'sanitize_callback' => array( Adapter_Bridge::class, 'sanitize' ),
+				'default'           => array(),
+				'show_in_rest'      => false,
+			)
+		);
+		register_setting(
+			'site_agent',
 			Scopes::OPTION,
 			array(
 				'type'              => 'array',
@@ -108,21 +118,28 @@ final class Admin {
 			Developer::cli_timeout()
 		);
 		return array(
-			'enabled'       => array( __( 'Enable Site Agent', 'site-agent' ), __( 'Allow authenticated administrators to connect and use the tools selected below.', 'site-agent' ) ),
-			'url_auth'      => array( __( 'URL authentication', 'site-agent' ), __( 'Not recommended. Allow Base64-encoded username and Application Password credentials in the MCP endpoint auth query parameter. The password is only encoded, and URLs can be recorded in client history, chats and server logs. Use OAuth connections instead whenever the client supports them.', 'site-agent' ) ),
-			'oauth'         => array( __( 'OAuth connections (recommended)', 'site-agent' ), __( 'On by default. Let MCP clients that support OAuth, such as Claude and ChatGPT connectors, connect by signing in here. An administrator approves each client on a consent screen and picks its tool groups. Clients get one-hour access tokens and refresh tokens that end after 30 days without use. No password is shared with the client.', 'site-agent' ) ),
-			'content_write' => array( __( 'Content writes', 'site-agent' ), __( 'Create drafts, edit posts or pages, set terms, featured images and SEO fields, and import media. Edits to live posts are staged as autosaves unless a status is passed explicitly.', 'site-agent' ) ),
-			'file_read'     => array( __( 'Source inspection', 'site-agent' ), __( 'Read plugin, theme and must-use plugin source files. Source files can contain sensitive data.', 'site-agent' ) ),
-			'file_write'    => array( __( 'Source editing', 'site-agent' ), __( 'Create, overwrite, move or delete plugin and theme files, including PHP. PHP changes that cause a fatal error are reverted when the site can be checked.', 'site-agent' ) ),
-			'php_execute'   => array( __( 'PHP execution', 'site-agent' ), __( 'Run PHP inside WordPress with the server process privileges. This is not a sandbox and can modify files, the database, and Site Agent itself.', 'site-agent' ) ),
-			'cli_execute'   => array( __( 'WP-CLI execution', 'site-agent' ), $cli ),
-			'bricks'        => array( __( 'Bricks tools', 'site-agent' ), __( 'Serve Bricks Builder\'s own abilities (Bricks 2.4 or later, with AI/MCP enabled in Bricks > Settings > AI): its fast-path tools directly and the rest through one dispatcher. They can change pages, templates, global classes, variables, theme styles and Bricks settings. Bricks\' own switches and permission checks still apply, and its PHP ability also needs PHP execution.', 'site-agent' ) ),
-			'core_support'  => array( __( 'Core Support tools', 'site-agent' ), __( 'Serve Core Support\'s own abilities: check for new tickets, customer replies and feature requests so an assistant can tell you about them, read tickets, send team alerts, and add, move, publish or decline roadmap items. Core Support\'s own capability checks still apply. Nothing here replies to customers. Successful read-only checks stay out of the audit history, so a scheduled watch never crowds it.', 'site-agent' ) ),
-			'core_forms'    => array( __( 'Core Forms tools', 'site-agent' ), __( 'Create, edit, duplicate, publish and trash Core Forms forms, build fields with Core Forms\' own renderer, change messages, settings and the ordered action list, rehearse submissions, send a real test of one action, and read or triage entries. Every change goes through Core Forms\' REST API with its permission checks, form version checks and revisions. Stored action and setting secrets are never shown to the assistant.', 'site-agent' ) ),
-			'core_commerce' => array( __( 'Core Commerce tools', 'site-agent' ), __( 'Serve Core Commerce\'s own abilities (Core Forms\' Licensing and Client Invoices modules): products, plans, releases, orders, licenses, activations, subscriptions, payment routing and client invoices. Some can email customers, issue or void invoices, record payments or change licenses; each says when to ask you first. Core Commerce\'s own capability checks still apply.', 'site-agent' ) ),
-			'core_tables'   => array( __( 'Core Tables tools', 'site-agent' ), __( 'Serve Core Tables\' own abilities: find, read, create, edit, publish, embed, export and import tables, and with Core Tables 1.3 manage revisions, trash, refresh sources and appearance defaults. Core Tables\' own capability checks and its AI settings still apply: only what Core Tables > Settings opens to MCP (read, and write for changes) is served.', 'site-agent' ) ),
-			'audit_enabled' => array( __( 'Audit history', 'site-agent' ), __( 'Keep the last 100 tool calls: time, user ID, tool, target (post ID, file path or WP-CLI command name), Application Password name, result and duration. Content, code, other arguments, outputs, IP addresses and credential secrets are not logged.', 'site-agent' ) ),
-			'delete_data'   => array( __( 'Delete data on uninstall', 'site-agent' ), __( 'Remove Site Agent settings, password limits, audit history and the update license when deleting the plugin.', 'site-agent' ) ),
+			'enabled'          => array( __( 'Enable Site Agent', 'site-agent' ), __( 'Allow authenticated administrators to connect and use the tools selected below.', 'site-agent' ) ),
+			'url_auth'         => array( __( 'URL authentication', 'site-agent' ), __( 'Not recommended. Allow Base64-encoded username and Application Password credentials in the MCP endpoint auth query parameter. The password is only encoded, and URLs can be recorded in client history, chats and server logs. Use OAuth connections instead whenever the client supports them.', 'site-agent' ) ),
+			'oauth'            => array( __( 'OAuth connections (recommended)', 'site-agent' ), __( 'On by default. Let MCP clients that support OAuth, such as Claude and ChatGPT connectors, connect by signing in here. An administrator approves each client on a consent screen and picks its tool groups. Clients get one-hour access tokens and refresh tokens that end after 30 days without use. No password is shared with the client.', 'site-agent' ) ),
+			'content_write'    => array( __( 'Content writes', 'site-agent' ), __( 'Create drafts, edit posts or pages, set terms, featured images and SEO fields, and import media. Edits to live posts are staged as autosaves unless a status is passed explicitly.', 'site-agent' ) ),
+			'file_read'        => array( __( 'Source inspection', 'site-agent' ), __( 'Read plugin, theme and must-use plugin source files. Source files can contain sensitive data.', 'site-agent' ) ),
+			'file_write'       => array( __( 'Source editing', 'site-agent' ), __( 'Create, overwrite, move or delete plugin and theme files, including PHP. PHP changes that cause a fatal error are reverted when the site can be checked.', 'site-agent' ) ),
+			'php_execute'      => array( __( 'PHP execution', 'site-agent' ), __( 'Run PHP inside WordPress with the server process privileges. This is not a sandbox and can modify files, the database, and Site Agent itself.', 'site-agent' ) ),
+			'cli_execute'      => array( __( 'WP-CLI execution', 'site-agent' ), $cli ),
+			'bricks'           => array( __( 'Bricks tools', 'site-agent' ), __( 'Serve Bricks Builder\'s own abilities (Bricks 2.4 or later, with AI/MCP enabled in Bricks > Settings > AI): its fast-path tools directly and the rest through one dispatcher. They can change pages, templates, global classes, variables, theme styles and Bricks settings. Bricks\' own switches and permission checks still apply, and its PHP ability also needs PHP execution.', 'site-agent' ) ),
+			'core_support'     => array( __( 'Core Support tools', 'site-agent' ), __( 'Serve Core Support\'s own abilities: check for new tickets, customer replies and feature requests so an assistant can tell you about them, read tickets, send team alerts, and add, move, publish or decline roadmap items. Core Support\'s own capability checks still apply. Nothing here replies to customers. Successful read-only checks stay out of the audit history, so a scheduled watch never crowds it.', 'site-agent' ) ),
+			'core_forms'       => array( __( 'Core Forms tools', 'site-agent' ), __( 'Create, edit, duplicate, publish and trash Core Forms forms, build fields with Core Forms\' own renderer, change messages, settings and the ordered action list, rehearse submissions, send a real test of one action, and read or triage entries. Every change goes through Core Forms\' REST API with its permission checks, form version checks and revisions. Stored action and setting secrets are never shown to the assistant.', 'site-agent' ) ),
+			'core_commerce'    => array( __( 'Core Commerce tools', 'site-agent' ), __( 'Serve Core Commerce\'s own abilities (Core Forms\' Licensing and Client Invoices modules): products, plans, releases, orders, licenses, activations, subscriptions, payment routing and client invoices. Some can email customers, issue or void invoices, record payments or change licenses; each says when to ask you first. Core Commerce\'s own capability checks still apply.', 'site-agent' ) ),
+			'core_tables'      => array( __( 'Core Tables tools', 'site-agent' ), __( 'Serve Core Tables\' own abilities: find, read, create, edit, publish, embed, export and import tables, and with Core Tables 1.3 manage revisions, trash, refresh sources and appearance defaults. Core Tables\' own capability checks and its AI settings still apply: only what Core Tables > Settings opens to MCP (read, and write for changes) is served.', 'site-agent' ) ),
+			'generatepress_ai' => array( __( 'GeneratePress AI tools', 'site-agent' ), __( 'Serve GeneratePress AI\'s own abilities: build and edit GeneratePress and GenerateBlocks pages, patterns and layouts, Global Styles, design tokens, fonts, menus, forms, overlays, block conditions, site settings and media, and answer GeneratePress support questions from its support service. GeneratePress AI\'s license, capability and approval checks still apply: new pages and posts are drafts, and edits to existing content are staged previews that apply only after approval.', 'site-agent' ) ),
+			'fluent_crm'       => array( __( 'FluentCRM tools', 'site-agent' ), __( 'Serve FluentCRM\'s own MCP tools as fluent-crm-read and fluent-crm-write: contacts, tags, lists, companies, campaigns, automations and, with FluentCampaign Pro, sequences. Site Agent reads FluentCRM\'s own MCP server, so FluentCRM\'s MCP switch, tool list and permission checks decide what is served. Some actions email contacts.', 'site-agent' ) ),
+			'fluent_cart'      => array( __( 'FluentCart tools', 'site-agent' ), __( 'Serve FluentCart\'s own MCP tools as fluent-cart-read and fluent-cart-write: orders, products, customers, subscriptions, licenses, coupons, refunds and reports. Site Agent reads FluentCart\'s own MCP server, so its MCP switch (Settings > Features & addon > MCP), tool list and permission checks decide what is served. Refunds move real money.', 'site-agent' ) ),
+			'fluent_community' => array( __( 'FluentCommunity tools', 'site-agent' ), __( 'Serve FluentCommunity\'s own MCP tools as fluent-community-read and fluent-community-write: spaces, posts, comments, members, courses and moderation. Site Agent reads FluentCommunity\'s own MCP server, so its MCP switch, tool list and permission checks decide what is served. Posts and comments are read by real members.', 'site-agent' ) ),
+			'fluent_player'    => array( __( 'FluentPlayer tools', 'site-agent' ), __( 'Serve FluentPlayer\'s own MCP tools as fluent-player-read and fluent-player-write: media, playlists, presets, layers, subtitles and analytics. Site Agent reads FluentPlayer\'s own MCP server, so its MCP switch, tool list and permission checks decide what is served.', 'site-agent' ) ),
+			'acf'              => array( __( 'ACF tools', 'site-agent' ), __( 'Serve the abilities ACF opens to MCP as acf-read and acf-write: field groups, custom post types and taxonomies, and the posts and terms of the types ACF registers. ACF\'s own settings and permission checks decide what is served.', 'site-agent' ) ),
+			'rank_math'        => array( __( 'Rank Math tools', 'site-agent' ), __( 'Serve the abilities Rank Math opens to MCP as rank-math-read and rank-math-write: SEO audits and fixes, post SEO meta, schema, links, sitemaps, redirections, 404 logs, AI visibility and SEO settings. Rank Math\'s own permission checks decide what is served; its separate MCP sign-in server is not used.', 'site-agent' ) ),
+			'audit_enabled'    => array( __( 'Audit history', 'site-agent' ), __( 'Keep the last 100 tool calls: time, user ID, tool, target (post ID, file path or WP-CLI command name), Application Password name, result and duration. Content, code, other arguments, outputs, IP addresses and credential secrets are not logged.', 'site-agent' ) ),
+			'delete_data'      => array( __( 'Delete data on uninstall', 'site-agent' ), __( 'Remove Site Agent settings, password limits, audit history and the update license when deleting the plugin.', 'site-agent' ) ),
 		);
 	}
 
@@ -174,12 +191,24 @@ final class Admin {
 								<p class="description"><strong><?php esc_html_e( 'Unavailable: Core Tables is not active.', 'site-agent' ); ?></strong></p>
 							<?php elseif ( 'core_tables' === $key && ! Core_Tables::names() ) : ?>
 								<p class="description"><strong><?php esc_html_e( 'Core Tables keeps its abilities closed to AI clients. Turn on MCP read access, and write access for changes, in Core Tables > Settings.', 'site-agent' ); ?></strong></p>
+							<?php elseif ( 'generatepress_ai' === $key && ! Config::group_available( $key ) ) : ?>
+								<p class="description"><strong><?php esc_html_e( 'Unavailable: GeneratePress AI 1.0 or later is not active.', 'site-agent' ); ?></strong></p>
+							<?php elseif ( 'generatepress_ai' === $key && ! GeneratePress_AI::names() ) : ?>
+								<p class="description"><strong><?php esc_html_e( 'GeneratePress AI registers no abilities yet. It needs an active GeneratePress One license and GenerateBlocks 2.3 or later.', 'site-agent' ); ?></strong></p>
+							<?php elseif ( isset( Router::PARTNERS[ $key ] ) && ! Config::group_available( $key ) ) : ?>
+								<p class="description"><strong>
+								<?php
+								/* translators: %s: plugin name. */
+								echo esc_html( sprintf( __( 'Unavailable: %s is not active.', 'site-agent' ), Router::PARTNERS[ $key ]['title'] ) );
+								?>
+								</strong></p>
 							<?php elseif ( ! Config::group_available( $key ) ) : ?>
 								<p class="description"><strong><?php esc_html_e( 'Blocked by a wp-config.php constant on this site.', 'site-agent' ); ?></strong></p>
 							<?php endif; ?>
 						</td></tr>
 					<?php endforeach; ?>
 				</table>
+				<?php self::adapter_bridge_panel(); ?>
 				<?php self::scopes_panel(); ?>
 				<?php submit_button(); ?>
 			</form>
@@ -263,6 +292,65 @@ final class Admin {
 	}
 
 	/** Plugins with bundled or registered skills, with links and their state on this site. */
+	/** Plugins that may run their own MCP servers on Site Agent's adapter, and what that does on this site. */
+	private static function adapter_bridge_panel(): void {
+		$allowed   = Adapter_Bridge::allowed();
+		$automatic = Adapter_Bridge::automatic();
+		$consumers = Adapter_Bridge::consumers();
+		$bridged   = Router::bridged();
+		foreach ( $automatic ? array() : $allowed as $slug ) {
+			if ( ! isset( $consumers[ $slug ] ) ) {
+				/* translators: %s: plugin directory name. */
+				$consumers[ $slug ] = sprintf( __( '%s (not asking right now)', 'site-agent' ), $slug );
+			}
+		}
+		$state = Adapter_Bridge::state();
+		?>
+		<h2><?php esc_html_e( 'MCP Adapter compatibility', 'site-agent' ); ?></h2>
+		<p><?php esc_html_e( 'Some plugins, such as GeneratePress AI, need the official MCP Adapter plugin to connect AI apps. Site Agent already includes that adapter, so you can let chosen plugins run their own MCP servers on it instead of installing a second copy. Each server keeps that plugin\'s own address, sign-in and permission checks; Site Agent\'s tool groups, connection limits and audit history do not apply to it. The adapter\'s general-purpose default server stays off, and plugins you do not choose never create a server. This works only while Site Agent is enabled and the MCP Adapter plugin is not active.', 'site-agent' ); ?></p>
+		<?php if ( 'official' === $state ) : ?>
+			<p class="description"><strong><?php esc_html_e( 'The MCP Adapter plugin, or a plugin that bundles it, is loaded, so other plugins use that. Site Agent keeps its own adapter.', 'site-agent' ); ?></strong></p>
+		<?php elseif ( 'site_agent_off' === $state ) : ?>
+			<p class="description"><strong><?php esc_html_e( 'Waiting: Site Agent is not enabled, so its adapter is not running.', 'site-agent' ); ?></strong></p>
+		<?php endif; ?>
+		<fieldset>
+			<legend class="screen-reader-text"><?php esc_html_e( 'Plugins allowed to run MCP servers on Site Agent\'s adapter', 'site-agent' ); ?></legend>
+			<label style="display:block;margin-block:4px;"><input type="checkbox" name="<?php echo esc_attr( Adapter_Bridge::OPTION . '[]' ); ?>" value="<?php echo esc_attr( Adapter_Bridge::AUTOMATIC ); ?>" <?php checked( $automatic ); ?>> <strong><?php esc_html_e( 'Automatic: every plugin whose own MCP is switched on', 'site-agent' ); ?></strong></label>
+			<?php if ( ! $consumers ) : ?>
+				<p class="description"><?php esc_html_e( 'No active plugin is waiting for the MCP Adapter right now.', 'site-agent' ); ?></p>
+			<?php else : ?>
+				<p class="description"><?php esc_html_e( 'Or only these:', 'site-agent' ); ?></p>
+				<?php foreach ( $consumers as $slug => $name ) : ?>
+					<label style="display:block;margin-block:4px;margin-left:24px;"><input type="checkbox" name="<?php echo esc_attr( Adapter_Bridge::OPTION . '[]' ); ?>" value="<?php echo esc_attr( $slug ); ?>" <?php checked( $automatic || in_array( $slug, $allowed, true ) ); ?> <?php disabled( $automatic ); ?>> <?php echo esc_html( $name ); ?></label>
+				<?php endforeach; ?>
+			<?php endif; ?>
+		</fieldset>
+		<?php if ( $bridged ) : ?>
+			<p class="description">
+			<?php
+			/* translators: %s: plugin directory names. */
+			echo esc_html( sprintf( __( 'Also allowed while their Site Agent tools are on, because Site Agent reads their own MCP servers: %s.', 'site-agent' ), implode( ', ', $bridged ) ) );
+			?>
+			</p>
+		<?php endif; ?>
+		<?php
+		if ( 'active' !== $state ) {
+			return;
+		}
+		// Servers are created while REST routes register, as they are for a real request.
+		rest_get_server();
+		$servers = Adapter_Bridge::servers();
+		if ( ! $servers ) {
+			echo '<p class="description">' . esc_html__( 'No allowed plugin has created an MCP server yet.', 'site-agent' ) . '</p>';
+			return;
+		}
+		echo '<p class="description">' . esc_html__( 'Running on Site Agent\'s adapter:', 'site-agent' ) . '</p><ul style="list-style:disc;margin-left:20px;">';
+		foreach ( $servers as $server ) {
+			echo '<li>' . esc_html( $server['name'] ) . ': <code>' . esc_html( $server['url'] ) . '</code></li>';
+		}
+		echo '</ul>';
+	}
+
 	private static function partners_panel(): void {
 		?>
 		<section id="site-agent-plugin-skills" aria-labelledby="site-agent-plugin-skills-heading" style="margin-block:24px;padding:24px;background:#fff;border:1px solid #c3c4c7;">

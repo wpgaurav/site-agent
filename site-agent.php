@@ -41,10 +41,28 @@ spl_autoload_register(
 	}
 );
 
+// Plugins allowed on Site Agent's adapter find it before they check for the official one, some at priority 0.
+add_action(
+	'plugins_loaded',
+	static function () {
+		if ( ! Config::get()['enabled'] || Config::locked() || ! function_exists( 'wp_register_ability' ) || ! Adapter_Bridge::effective() ) {
+			return;
+		}
+		$runtime = SITE_AGENT_DIR . 'runtime/autoload.php';
+		if ( is_readable( $runtime ) ) {
+			require_once $runtime;
+			Adapter_Bridge::init();
+		}
+	},
+	-10
+);
+
 add_action(
 	'plugins_loaded',
 	static function () {
 		Admin::init();
+		// Fluent plugins' MCP screens lead with Site Agent's one URL while FluentHub is not active.
+		Fluent_Hub::init();
 		Updater::init();
 		OAuth::init();
 		// Early, so later rest_pre_dispatch callbacks and loggers never see the URL credential.
@@ -74,6 +92,12 @@ add_action(
 		// Core Tables' tools on this server: the Core Tables tools group, password limits and audit.
 		add_filter( 'site_agent_mcp_adapter_pre_tool_call', array( Core_Tables::class, 'before_call' ), 10, 4 );
 		add_filter( 'site_agent_mcp_adapter_tool_call_result', array( Core_Tables::class, 'after_call' ), 10, 5 );
+		// GeneratePress AI's tools on this server: the GeneratePress AI tools group, password limits and audit.
+		add_filter( 'site_agent_mcp_adapter_pre_tool_call', array( GeneratePress_AI::class, 'before_call' ), 10, 4 );
+		add_filter( 'site_agent_mcp_adapter_tool_call_result', array( GeneratePress_AI::class, 'after_call' ), 10, 5 );
+		// Router tools for other plugins' own MCP: their tools groups, password limits and audit.
+		add_filter( 'site_agent_mcp_adapter_pre_tool_call', array( Router::class, 'before_call' ), 10, 4 );
+		add_filter( 'site_agent_mcp_adapter_tool_call_result', array( Router::class, 'after_call' ), 10, 5 );
 		Vendor\WP\MCP\Plugin::instance();
 		add_action( 'wp_abilities_api_categories_init', array( Abilities::class, 'register_category' ) );
 		add_action( 'wp_abilities_api_init', array( Abilities::class, 'register' ) );

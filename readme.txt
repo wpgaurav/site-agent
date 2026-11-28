@@ -25,7 +25,7 @@ The upcoming official WordPress MCP Adapter 0.7.0 prerelease is bundled at a rep
 
 == Privacy ==
 
-Site Agent has no hosted MCP proxy, telemetry or external AI provider SDK. Your chosen client connects directly to WordPress. Its handling of returned data depends on the client's privacy policy. Developer code/commands can make outbound requests if instructed.
+Site Agent has no hosted MCP proxy, telemetry or external AI provider SDK. Your chosen client connects directly to WordPress. Its handling of returned data depends on the client's privacy policy. Developer code/commands can make outbound requests if instructed. GeneratePress AI's support tools, when its tools group is on, query GeneratePress's own support service.
 
 Optional update activation sends the license key, site URL, plugin version, WordPress version and PHP version to the FluentCart store at https://gauravtiwari.org/. Credentials are encrypted with Sodium, stored without autoload and bound to this site. Activated licenses contact the store when WordPress checks for updates. Plugin functionality remains available without activation. Privacy policy: https://gauravtiwari.org/privacy-policy/.
 
@@ -63,6 +63,13 @@ Disable Site Agent or revoke its Application Password. An emergency SITE_AGENT_D
 Get the free checkout license from https://gauravtiwari.org/product/site-agent/ and activate it under Tools > Site Agent. FluentCart supplies automatic updates through protected HTTPS packages. The Update URI protects against unrelated WordPress.org slug matches. Manual release ZIP updates remain available. Licensing never disables the developer tools.
 
 == Changelog ==
+
+= Unreleased =
+* Added: Router tools for six plugins' own MCP, each behind its own opt-in tools group: FluentCRM, FluentCart, FluentCommunity, FluentPlayer, ACF and Rank Math. Each plugin gets <slug>-read and <slug>-write, with a help action that returns the plugin's own instructions and the input schema of any action, so one connection reaches them all with a short tool list. Actions come from the plugin's own MCP server when it runs on Site Agent's adapter, otherwise from its MCP-public abilities, so the plugin's own MCP switch and permission checks decide what is served.
+* Added: Fluent plugins' MCP screens lead with Site Agent's one URL and OAuth sign-in while FluentHub is not active, through FluentHub's published hub filters, and their FluentHub and adapter prompts name Site Agent.
+* Added: An Automatic choice for MCP Adapter compatibility: every plugin whose own MCP is switched on gets Site Agent's adapter. Site Agent also defines WP_MCP_VERSION for these plugins and starts early enough for plugins that look for the adapter at plugins_loaded priority 0.
+* Added: MCP Adapter compatibility. Plugins that need the official MCP Adapter plugin, such as GeneratePress AI, can run their own MCP servers on Site Agent's bundled adapter instead of a second copy. Only plugins an administrator ticks under Tools > Site Agent are called; the rest never create a server. It runs only while Site Agent is enabled and the MCP Adapter plugin is not active, keeps the adapter's general-purpose default server off, and leaves each plugin's own address, sign-in and permission checks in charge.
+* Added: An opt-in GeneratePress AI tools group that serves GeneratePress AI's own abilities on Site Agent's endpoint as generatepress-ai-* tools: GenerateBlocks blueprints, patterns and drafts, Global Styles, design tokens, fonts, menus, forms, overlays, block conditions, site settings, media, staged content edits and GeneratePress support evidence. Only the listed abilities that GeneratePress AI opens to MCP are served, behind the group switch, OAuth consent, per-password limits and the audit history, with input schemas published the way GeneratePress AI publishes them.
 
 = 1.1.0 =
 * Added: An opt-in Core Forms tools group (Core Forms 5.1+). An assistant can list, read, create, edit, duplicate, publish and trash forms; build fields from the visual builder's schema with Core Forms' own renderer or edit code-view markup; change settings (field wrapper classes need Core Forms 5.2) and messages; add, edit, remove and reorder actions; rehearse a submission without sending anything; test one action for real; and read and triage entries. Every change goes through Core Forms' REST API with its permission checks, form version checks and revisions.

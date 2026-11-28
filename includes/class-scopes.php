@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
 final class Scopes {
 	const OPTION = 'site_agent_token_scopes';
 	/** Groups a password can be limited to. Read-only content tools stay available to every administrator password. */
-	const GROUPS = array( 'content_write', 'file_read', 'file_write', 'php_execute', 'cli_execute', 'bricks', 'core_support', 'core_forms', 'core_commerce', 'core_tables' );
+	const GROUPS = array( 'content_write', 'file_read', 'file_write', 'php_execute', 'cli_execute', 'bricks', 'core_support', 'core_forms', 'core_commerce', 'core_tables', 'generatepress_ai', 'fluent_crm', 'fluent_cart', 'fluent_community', 'fluent_player', 'acf', 'rank_math' );
 
 	/**
 	 * Stored limits keyed by Application Password UUID. A missing UUID means unrestricted.

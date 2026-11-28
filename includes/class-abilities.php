@@ -1092,26 +1092,41 @@ final class Abilities {
 				$instructions .= ' Tools named core-tables-* are Core Tables\' own abilities for tables (datasets): read the core-tables skill, pass the expected_version from the latest read with every change, and ask before publishing, unpublishing, trashing or deleting a table, since every embed changes.';
 			}
 		}
+		$generatepress_ai = array();
+		if ( ! empty( $config['generatepress_ai'] ) && Config::group_available( 'generatepress_ai' ) ) {
+			$generatepress_ai = GeneratePress_AI::names();
+			if ( $generatepress_ai ) {
+				$tools         = array_merge( $tools, $generatepress_ai );
+				$instructions .= ' Tools named generatepress-ai-* are GeneratePress AI\'s own abilities for GeneratePress and GenerateBlocks pages, patterns, layouts, Global Styles, design tokens, fonts, menus, forms, overlays, conditions and site settings: start with generatepress-ai-get-capabilities, or generatepress-ai-get-support-context for GeneratePress support questions. New pages and posts are drafts and edits to existing content are staged previews: show the user the preview and call generatepress-ai-apply-staged-change only after they approve it.';
+			}
+		}
+		// Other plugins' own MCP, read from their servers on this adapter or their MCP-public abilities.
+		$tools         = array_merge( $tools, Router::tools( $adapter ) );
+		$instructions .= Router::instructions();
 		if ( isset( $definitions['run-bricks-ability'] ) ) {
 			// Bricks' fast-path abilities keep their own tool names, so Bricks' guidance applies as written.
 			$tools         = array_merge( $tools, Bricks::direct() );
 			$instructions .= ' Tools named bricks-* are Bricks Builder\'s own abilities. Where Bricks guidance names mcp-adapter-discover-abilities, mcp-adapter-get-ability-info or mcp-adapter-execute-ability, use site-agent-bricks-abilities and site-agent-run-bricks-ability with the same ability_name and parameters.';
 		}
-		$adapter->create_server(
-			'site-agent',
-			'site-agent/v1',
-			'mcp',
-			'Site Agent',
-			$instructions,
-			SITE_AGENT_VERSION,
-			array( Vendor\WP\MCP\Transport\HttpTransport::class ),
-			Vendor\WP\MCP\Infrastructure\ErrorHandling\NullMcpErrorHandler::class,
-			Vendor\WP\MCP\Infrastructure\Observability\NullMcpObservabilityHandler::class,
-			$tools,
-			array(),
-			array(),
-			array( Permissions::class, 'transport' )
-		);
+		$create = static function () use ( $adapter, $instructions, $tools ) {
+			return $adapter->create_server(
+				'site-agent',
+				'site-agent/v1',
+				'mcp',
+				'Site Agent',
+				$instructions,
+				SITE_AGENT_VERSION,
+				array( Vendor\WP\MCP\Transport\HttpTransport::class ),
+				Vendor\WP\MCP\Infrastructure\ErrorHandling\NullMcpErrorHandler::class,
+				Vendor\WP\MCP\Infrastructure\Observability\NullMcpObservabilityHandler::class,
+				$tools,
+				array(),
+				array(),
+				array( Permissions::class, 'transport' )
+			);
+		};
+		// The adapter builds tool definitions while it creates the server; GeneratePress AI publishes its schemas then.
+		$generatepress_ai ? GeneratePress_AI::build( $create ) : $create();
 	}
 
 	/**
@@ -1142,6 +1157,13 @@ final class Abilities {
 					}
 					if ( 0 === strpos( $name, 'core-tables-' ) ) {
 						return Permissions::allowed( 'core_tables' );
+					}
+					if ( 0 === strpos( $name, 'generatepress-ai-' ) ) {
+						return Permissions::allowed( 'generatepress_ai' );
+					}
+					$router = Router::group_for_tool( $name );
+					if ( '' !== $router ) {
+						return Permissions::allowed( $router );
 					}
 					$key = 0 === strpos( $name, 'site-agent-' ) ? substr( $name, strlen( 'site-agent-' ) ) : '';
 					return ! isset( $definitions[ $key ] ) || Permissions::allowed( $definitions[ $key ]['group'] );

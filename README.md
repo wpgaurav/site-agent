@@ -75,6 +75,7 @@ define( 'SITE_AGENT_DISABLED', true );
 | `site-agent-core-forms-list-submissions` / `-get-submission` / `-update-submission` | Core Forms tools | Read entries and set their status or spam flag |
 | `core-forms-*` | Core Commerce tools | Core Commerce's own abilities: products, plans, releases, orders, licenses, activations, subscriptions, payment routing and client invoices |
 | `core-tables-*` | Core Tables tools | Core Tables' own abilities: find, read, create, edit, publish, embed, export and import tables, plus revisions, trash, refresh sources and appearance defaults with Core Tables 1.3 or later |
+| `generatepress-ai-*` | GeneratePress AI tools | GeneratePress AI's own abilities: the GenerateBlocks build contract, blueprints, patterns and drafts, Global Styles, design tokens, fonts, menus, forms, overlays, block conditions, site settings, media, staged content edits and GeneratePress support evidence |
 
 Every tool argument has a schema description, and every tool declares an output schema. Errors report the underlying message and line, because the caller already controls the failing code.
 
@@ -117,6 +118,34 @@ The `core-forms` and `core-commerce` skills explain both workflows, wp-config.ph
 ## Core Tables
 
 **Core Tables tools** (`core_tables`, off by default) serve Core Tables' own abilities, registered in the `core-tables` category, as `core-tables-*` tools. Only the abilities listed in `Core_Tables::SERVED` are served, and only those Core Tables itself opens to MCP: its AI settings (MCP read, and write for changes) still decide exposure, and its capability and ownership checks still run. Names a given Core Tables version doesn't register are simply not served. Core Tables registers its own `core-tables` skill through `site_agent_skills`; Site Agent bundles none for it. Calls are audited with `table N` as the target.
+
+## GeneratePress AI
+
+**GeneratePress AI tools** (`generatepress_ai`, off by default) serve GeneratePress AI's own abilities, registered in the `generatepress-ai` category, as `generatepress-ai-*` tools on Site Agent's endpoint, so one connection reaches both. Only the abilities listed in `GeneratePress_AI::SERVED` are served, and only those GeneratePress AI marks public for MCP; it registers none without its license and GenerateBlocks, and theme-specific ones only with GeneratePress and GP Premium. GeneratePress AI's capability, rate and approval checks still run: new pages and posts are drafts, and edits to existing content are staged previews that apply through `generatepress-ai-apply-staged-change` only with the preview token and `approved: true`. Site Agent builds the tool definitions inside GeneratePress AI's own hook, so input schemas reach clients without root `anyOf`/`oneOf`/`allOf`, which the Claude API rejects. Calls are audited with the post or menu as the target. Its support tools query GeneratePress's own support service.
+
+## MCP Adapter Compatibility
+
+Some plugins need the official MCP Adapter plugin: they look for `WP\MCP\Core\McpAdapter`, sometimes `WP_MCP_VERSION`, and register servers on `mcp_adapter_init`. Site Agent bundles the same adapter under `SiteAgent\Vendor\WP\MCP` with `site_agent_mcp_adapter_*` hooks, so by default they don't see it. Under Tools → Site Agent → MCP Adapter compatibility, an administrator chooses which plugins may run their own servers on Site Agent's adapter (stored in `site_agent_adapter_plugins`): **Automatic**, every plugin whose own MCP is switched on (a plugin asks for the adapter only then), or only the ticked ones. A Fluent plugin whose Site Agent tools group is on is also allowed, because Site Agent reads its own server (see [Other plugins' own MCP](#other-plugins-own-mcp)). With at least one allowed, Site Agent enabled and no official adapter loaded, Site Agent:
+
+- resolves each `WP\MCP\*` and `WP\McpSchema\*` class to its scoped copy on first use, and defines `WP_MCP_VERSION`, starting at `plugins_loaded` priority -10 so plugins that check at priority 0 find it;
+- fires `mcp_adapter_init` with its adapter after removing every callback that isn't from a ticked plugin, so other plugins never create a server;
+- passes the per-server filters (`mcp_adapter_tools_list`, `mcp_adapter_pre_tool_call`, `mcp_adapter_tool_call_result` and the resource, prompt and initialize ones) to the servers those plugins create, never to Site Agent's own server;
+- keeps the adapter's general-purpose default server (`mcp-adapter-execute-ability`) off.
+
+Each bridged server keeps its plugin's own route, sign-in and permission checks. Site Agent's tool groups, connection limits and audit history don't apply to it. When the MCP Adapter plugin, or a plugin that bundles it, is loaded, that copy stays in charge and Site Agent keeps its own. Callbacks are matched to plugins by the file that defines them, so must-use plugins and themes can't be ticked.
+
+## Other plugins' own MCP
+
+Six plugins get two router tools each on Site Agent's endpoint, behind their own tools group (off by default): `fluent-crm-read`/`-write` (`fluent_crm`), `fluent-cart-*` (`fluent_cart`), `fluent-community-*` (`fluent_community`), `fluent-player-*` (`fluent_player`), `acf-*` (`acf`) and `rank-math-*` (`rank_math`). One connection reaches them all with a short tool list: on gauravtiwari.org these six tools carry 128 actions.
+
+- **Their MCP, not a copy.** Actions come from the plugin's own MCP server when it runs on Site Agent's adapter: its tool list, instructions and per-tool filters (FluentCRM, FluentCart, FluentCommunity and FluentPlayer each run one). Otherwise they come from the plugin's abilities marked public for MCP (ACF, Rank Math). A plugin whose own MCP switch is off serves nothing, and each action's own permission check runs. Because the set follows the plugin's own MCP, it isn't a fixed list like the direct groups'.
+- **Read and write apart.** Read-only actions are on `<slug>-read`, the rest on `<slug>-write`, with matching annotations. A write action sent to the read tool is refused with the tool to use.
+- **Two-step discovery.** `{"action": "help"}` returns the plugin's summary, its own server instructions and one line per action; `{"action": "help", "arguments": {"actions": ["get-contact"]}}` (or `["all"]`) returns full descriptions and input schemas. An action runs as `{"action": "get-contact", "arguments": {...}}`; the full tool name also works, and arguments sent as a JSON string are read. Input placed beside `action` is refused rather than run with defaults.
+- **Audit.** Calls are recorded as the action's ability (`fluent-crm/add-contact`) with an ID argument as the target; `help` calls are not recorded.
+
+### Fluent plugins' MCP screens
+
+Each Fluent plugin's MCP settings screen leads with "FluentHub", the one-URL hub its makers publish. The screens read it only through FluentHub's documented filters (`fluent_kit/mcp_hub_state` and `fluent_kit/mcp_hub_enable`, contract version 1). While FluentHub isn't active, Site Agent answers them, so the screens show Site Agent's endpoint, OAuth sign-in and per-app connection snippets, report which Fluent plugins are served, and name Site Agent where they named FluentHub. Their "install an MCP adapter" prompts point to Tools → Site Agent instead. "Turn on" on a Fluent screen switches on Site Agent's Fluent tools groups, or runs that plugin's own MCP switch handler, for an administrator. It never switches Site Agent itself on, never turns anything off and never changes OAuth. When FluentHub is active, it stays the hub.
 
 ## Bricks Abilities
 
