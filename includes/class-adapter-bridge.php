@@ -110,7 +110,18 @@ final class Adapter_Bridge {
 		if ( array( self::AUTOMATIC ) === $allowed ) {
 			return $allowed;
 		}
-		return array_values( array_unique( array_merge( $allowed, Router::bridged() ) ) );
+		return array_values( array_unique( array_merge( $allowed, self::implied() ) ) );
+	}
+
+	/**
+	 * Plugins allowed because their Site Agent tools group is on: Fluent plugins whose own servers Site
+	 * Agent reads, and GeneratePress AI, so a plugin whose tools you turned on never sees the adapter
+	 * without being able to use it.
+	 *
+	 * @return string[]
+	 */
+	public static function implied(): array {
+		return array_values( array_unique( array_merge( Router::bridged(), GeneratePress_AI::bridged() ) ) );
 	}
 
 	/**

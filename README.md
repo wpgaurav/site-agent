@@ -10,7 +10,7 @@ Site Agent is free and open source. The complete release ZIP and a free automati
 
 ## Companion Package
 
-The current source builds `site-agent-companion-1.2.1.zip` from `companion/site-agent/`. It supplies the approved icon, a credential-free MCP connection and a WordPress workflow skill for compatible ChatGPT/Codex hosts. The skill covers site inspection, raw-content audits, draft preparation, hash-checked edits and enabled developer tools.
+The current source builds `site-agent-companion-1.2.2.zip` from `companion/site-agent/`. It supplies the approved icon, a credential-free MCP connection and a WordPress workflow skill for compatible ChatGPT/Codex hosts. The skill covers site inspection, raw-content audits, draft preparation, hash-checked edits and enabled developer tools.
 
 Since 1.2.0 the companion also ships inside the plugin. Under Tools → Site Agent → Overview, an administrator downloads a copy for their own site: `Companion` packages `companion/site-agent/` on request and replaces the source endpoint (`https://gauravtiwari.org/wp-json/site-agent/v1/mcp`) with the site's own in every JSON and Markdown file. The download is nonce-checked and administrator-only, and like the release asset it contains no credentials.
 
@@ -127,7 +127,7 @@ The `core-forms` and `core-commerce` skills explain both workflows, wp-config.ph
 
 ## MCP Adapter Compatibility
 
-Some plugins need the official MCP Adapter plugin: they look for `WP\MCP\Core\McpAdapter`, sometimes `WP_MCP_VERSION`, and register servers on `mcp_adapter_init`. Site Agent bundles the same adapter under `SiteAgent\Vendor\WP\MCP` with `site_agent_mcp_adapter_*` hooks, so by default they don't see it. Under Tools → Site Agent → MCP Adapter compatibility, an administrator chooses which plugins may run their own servers on Site Agent's adapter (stored in `site_agent_adapter_plugins`): **Automatic**, every plugin whose own MCP is switched on (a plugin asks for the adapter only then), or only the ticked ones. A Fluent plugin whose Site Agent tools group is on is also allowed, because Site Agent reads its own server (see [Other plugins' own MCP](#other-plugins-own-mcp)). With at least one allowed, Site Agent enabled and no official adapter loaded, Site Agent:
+Some plugins need the official MCP Adapter plugin: they look for `WP\MCP\Core\McpAdapter`, sometimes `WP_MCP_VERSION`, and register servers on `mcp_adapter_init`. Site Agent bundles the same adapter under `SiteAgent\Vendor\WP\MCP` with `site_agent_mcp_adapter_*` hooks, so by default they don't see it. Under Tools → Site Agent → MCP Adapter compatibility, an administrator chooses which plugins may run their own servers on Site Agent's adapter (stored in `site_agent_adapter_plugins`): **Automatic**, every plugin whose own MCP is switched on (a plugin asks for the adapter only then), or only the ticked ones. A plugin whose Site Agent tools group is on is also allowed: Site Agent reads a Fluent plugin's own server, and GeneratePress AI then sees an adapter it can register on, never one that started without it (see [Other plugins' own MCP](#other-plugins-own-mcp)). With at least one allowed, Site Agent enabled and no official adapter loaded, Site Agent:
 
 - resolves each `WP\MCP\*` and `WP\McpSchema\*` class to its scoped copy on first use, and defines `WP_MCP_VERSION`, starting at `plugins_loaded` priority -10 so plugins that check at priority 0 find it;
 - fires `mcp_adapter_init` with its adapter after removing every callback that isn't from a ticked plugin, so other plugins never create a server;
@@ -224,7 +224,7 @@ python3 bin/sync-skills.py
 bash bin/build.sh
 ```
 
-Tests refuse to load an installation without a `.site-agent-test-install` marker. Never place that marker on a real site. HTTP smoke tests also verify that the authenticated server reports the same fixture path and marker hash before any mutation. Integration tests modify disposable options, users, posts, and fixture files. The build uses a runtime allowlist and excludes tests, development dependencies, Composer metadata, docs, and screenshots. Both package builders validate temporary ZIPs and checksums before replacing existing artifacts and restore the previous pair if publication fails. Ship `dist/site-agent-1.2.1.zip`, not a GitHub source archive.
+Tests refuse to load an installation without a `.site-agent-test-install` marker. Never place that marker on a real site. HTTP smoke tests also verify that the authenticated server reports the same fixture path and marker hash before any mutation. Integration tests modify disposable options, users, posts, and fixture files. The build uses a runtime allowlist and excludes tests, development dependencies, Composer metadata, docs, and screenshots. Both package builders validate temporary ZIPs and checksums before replacing existing artifacts and restore the previous pair if publication fails. Ship `dist/site-agent-1.2.2.zip`, not a GitHub source archive.
 
 ## License and Contributions
 

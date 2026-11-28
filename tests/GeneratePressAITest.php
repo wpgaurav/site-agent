@@ -61,6 +61,14 @@ final class GeneratePressAITest extends TestCase {
 		}
 	}
 
+	public function test_its_tools_group_lets_generatepress_ai_use_the_adapter(): void {
+		$this->assertSame( array( 'generatepress-ai' ), GeneratePress_AI::bridged() );
+		$this->assertContains( 'generatepress-ai', SiteAgent\Adapter_Bridge::effective(), 'GeneratePress AI never sees an adapter it cannot use.' );
+		$this->configure( array() );
+		$this->assertSame( array(), GeneratePress_AI::bridged() );
+		$this->assertNotContains( 'generatepress-ai', SiteAgent\Adapter_Bridge::effective() );
+	}
+
 	public function test_only_listed_abilities_generatepress_ai_opens_to_mcp_are_served(): void {
 		$this->assertTrue( GeneratePress_AI::available() );
 		$this->assertTrue( Config::group_available( 'generatepress_ai' ) );
