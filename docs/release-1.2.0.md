@@ -164,10 +164,22 @@ Afterwards the activation and the example.net site row were removed, and license
 disabled with a rotated key and 0 activations. The 7 customer activations were unchanged
 (fingerprint `43fe0c4302e890ad` before and after).
 
-**Not done in this delivery.**
+**gauravtiwari.org** moved from 1.1.0 to 1.2.0 on November 28, 2026, at about 08:15 UTC.
 
-- WordPress's bulk upgrader was not run under `.maintenance` on gauravtiwari.org, which would put
-  the live site in maintenance mode. The verifier confirmed the package URL is off-site R2,
-  which `.maintenance` cannot block.
-- gauravtiwari.org still runs 1.1.0. Installing 1.2.0 there, and turning on the new groups, is a
-  separate step.
+- The live folder held exactly 1.1.0's 397 files, so nothing written at runtime was lost.
+- The GitHub asset was staged beside `plugins/` and matched the release SHA-256. All 297 PHP
+  files passed PHP 8.3 and 8.5 lint before an atomic folder swap.
+- OPcache was then cleared for all 297 files from inside the LiteSpeed PHP 8.5 web process.
+- Backup: `~/backups/site-agent-1.1.0-20261128T081332`.
+- The settings were kept: the option's hash was the same before and after. The seven new groups
+  are off, MCP Adapter compatibility has nothing allowed, and the Fluent hub filters are
+  registered.
+- Site context answered over the site's OAuth MCP connection and reported Site Agent 1.2.0.
+- The redesigned Tools > Site Agent screen rendered on the live site. Its Plugins tab listed
+  GeneratePress AI and FluentCRM as waiting for the MCP Adapter.
+- This site has no active PHP error log (its WordPress debug log was last written in June), so
+  the checks were functional only.
+
+**Not done in this delivery.** WordPress's bulk upgrader was not run under `.maintenance` on
+gauravtiwari.org, because that would put the live site in maintenance mode. The verifier confirmed
+the package URL is off-site R2, which `.maintenance` cannot block.
