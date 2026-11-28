@@ -141,6 +141,18 @@ final class GeneratePress_AI {
 	}
 
 	/**
+	 * GeneratePress AI's plugin directory while its tools group is on, so its own MCP server can run on
+	 * Site Agent's adapter too. Without it, GeneratePress AI sees the adapter but never registers, and
+	 * its screen reports that the adapter started first.
+	 *
+	 * @return string[]
+	 */
+	public static function bridged(): array {
+		$config = Config::get();
+		return ! empty( $config['generatepress_ai'] ) && Config::group_available( 'generatepress_ai' ) ? array( 'generatepress-ai' ) : array();
+	}
+
+	/**
 	 * The served abilities registered on this site, in GeneratePress AI's category and public for MCP, sorted by name.
 	 *
 	 * @return string[]

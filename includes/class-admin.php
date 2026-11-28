@@ -611,7 +611,7 @@ final class Admin {
 		$allowed   = Adapter_Bridge::allowed();
 		$automatic = Adapter_Bridge::automatic();
 		$consumers = Adapter_Bridge::consumers();
-		$bridged   = Router::bridged();
+		$bridged   = Adapter_Bridge::implied();
 		foreach ( $automatic ? array() : $allowed as $slug ) {
 			if ( ! isset( $consumers[ $slug ] ) ) {
 				/* translators: %s: plugin directory name. */
@@ -641,7 +641,7 @@ final class Admin {
 			$choices .= '<p class="sa-hint" style="margin-top:12px">' . esc_html(
 				sprintf(
 					/* translators: %s: plugin directory names. */
-					__( 'Also allowed while their Site Agent tools are on, because Site Agent reads their own MCP servers: %s.', 'site-agent' ),
+					__( 'Also allowed while their Site Agent tools are on: %s.', 'site-agent' ),
 					implode( ', ', $bridged )
 				)
 			) . '</p>';
