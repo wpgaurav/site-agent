@@ -29,6 +29,15 @@ jobs:
           extensions: mysqli, sodium, mbstring, dom, xml, xmlwriter
           tools: composer:v2, wp-cli
           coverage: none
+      # setup-php sometimes cannot download WP-CLI; install the same pinned release, checked against its SHA-512.
+      - name: Ensure WP-CLI
+        run: |
+          if ! command -v wp >/dev/null 2>&1; then
+            curl -fsSL --retry 5 --retry-delay 3 -o /tmp/wp-cli.phar https://github.com/wp-cli/wp-cli/releases/download/v2.12.0/wp-cli-2.12.0.phar
+            echo "be928f6b8ca1e8dfb9d2f4b75a13aa4aee0896f8a9a0a1c45cd5d2c98605e6172e6d014dda2e27f88c98befc16c040cbb2bd1bfa121510ea5cdf5f6a30fe8832  /tmp/wp-cli.phar" | sha512sum -c -
+            sudo install -m 0755 /tmp/wp-cli.phar /usr/local/bin/wp
+          fi
+          wp --version
       - run: composer install --no-interaction --prefer-dist
       - run: composer validate --strict
       - run: composer runtime
