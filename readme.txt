@@ -3,7 +3,7 @@ Contributors: wpgaurav
 Tags: mcp, developer-tools, ai, automation
 Requires at least: 6.9
 Requires PHP: 8.0
-Stable tag: 1.2.2
+Stable tag: 1.2.3
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,6 +63,9 @@ Disable Site Agent or revoke its Application Password. An emergency SITE_AGENT_D
 Get the free checkout license from https://gauravtiwari.org/product/site-agent/ and activate it under Tools > Site Agent. FluentCart supplies automatic updates through protected HTTPS packages. The Update URI protects against unrelated WordPress.org slug matches. Manual release ZIP updates remain available. Licensing never disables the developer tools.
 
 == Changelog ==
+
+= 1.2.3 =
+* Fixed: "Not recommended." on the URL authentication switch now shows in red, as on the Application Password card. The switch label's styles had overridden it, and the switch's red dot no longer repeats after it.
 
 = 1.2.2 =
 * Fixed: With GeneratePress AI tools on, GeneratePress AI can now use Site Agent's MCP adapter too. Before, turning on another plugin's tools could start the adapter without letting GeneratePress AI register, and its settings screen reported that the MCP Adapter initialized before it could register its server.
