@@ -104,7 +104,7 @@ were left as they were.
 
 | Local artifact | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `site-agent-1.2.0.zip` | 887485 | `e9b5af4665bad019620fa12af17f9b7d4627896e85e34498d3b40f4585ea23bf` |
+| `site-agent-1.2.0.zip` | 887485 | `96acc15341630e7db36fb4702139c39b79f37ce40a5a1122ae40408e36fb6af1` |
 | `site-agent-companion-1.2.0.zip` | 23323 | `522d6d200818b34b10dd2680a656307ff1342210391034ac779f7df95077208c` |
 
 The WordPress archive has 535 entries under a single `site-agent` root. That is 1.1.0's 466
