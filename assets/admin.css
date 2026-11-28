@@ -149,6 +149,7 @@
 .sa-field { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .sa-label { color: var(--sa-ink); font-weight: 500; }
 .sa-hint { color: var(--sa-muted); font-size: 13px; }
+.sa-not-recommended { color: #c92a2a; font-weight: 600; }
 .sa-admin .sa-control { width: 100%; max-width: 100%; min-height: var(--sa-control-h); margin: 0; padding: 7px 12px; border: 1px solid var(--sa-control-border); border-radius: var(--sa-radius); background: var(--sa-surface); box-shadow: var(--sa-shadow-input); color: var(--sa-text); font: inherit; line-height: 20px; }
 .sa-admin .sa-control:focus { border-color: var(--sa-link); outline: 0; box-shadow: 0 0 0 3px var(--sa-ring); }
 .sa-admin .sa-control[readonly] { background: var(--sa-surface-2); }
