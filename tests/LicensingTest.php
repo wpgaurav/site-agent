@@ -114,12 +114,13 @@ final class LicensingTest extends TestCase {
 	public function test_updates_reject_invalid_entitlement_and_downgrades(): void {
 		$file    = plugin_basename( SITE_AGENT_FILE );
 		$headers = array( 'Version' => SITE_AGENT_VERSION );
-		$this->assertFalse( Updater::update( false, $headers, $file ), 'No license means no update entry.' );
+		$this->assertFalse( Updater::update( false, $headers, $file ), 'A store answer that is not a Site Agent release adds no entry.' );
 		$this->activate();
 		$this->metadata( '99.0.0', 'invalid' );
 		$result = Updater::update( false, $headers, $file );
-		$this->assertSame( SITE_AGENT_VERSION, $result['version'] );
+		$this->assertSame( '99.0.0', $result['version'], 'An invalid license still sees the new version.' );
 		$this->assertSame( '', $result['package'] );
+		$this->assertSame( Updater::license_message(), $result['upgrade_notice'] );
 		Updater::clear_cache();
 		$this->metadata( '0.1.0' );
 		$this->assertSame( SITE_AGENT_VERSION, Updater::update( false, $headers, $file )['version'] );
@@ -129,6 +130,30 @@ final class LicensingTest extends TestCase {
 		$this->assertSame( '99.0.0', $result['version'] );
 		$this->assertStringStartsWith( 'https://gauravtiwari-org-fluentcart.', $result['package'] );
 		$this->assertSame( 'another', Updater::update( 'another', $headers, 'other-plugin/other-plugin.php' ), 'Other plugins on the same update host are untouched.' );
+	}
+	public function test_unlicensed_sites_see_new_versions_without_a_package(): void {
+		$file    = plugin_basename( SITE_AGENT_FILE );
+		$headers = array( 'Version' => SITE_AGENT_VERSION );
+		$this->metadata( '99.0.0', 'invalid' );
+		$result = Updater::update( false, $headers, $file );
+		$this->assertSame( 1, $this->calls );
+		$this->assertSame( array( 'item_id', 'current_version' ), array_keys( $this->lastBody ), 'The public lookup sends no key, site URL or environment.' );
+		$this->assertSame( '99.0.0', $result['version'] );
+		$this->assertSame( '', $result['package'], 'A package from the store is never used without a license.' );
+		$this->assertSame( Updater::license_message(), $result['upgrade_notice'] );
+		Updater::update( false, $headers, $file );
+		$this->assertSame( 1, $this->calls, 'The public release is cached.' );
+		$this->assertSame( '<p>Update</p>', Updater::information( false, 'plugin_information', (object) array( 'slug' => 'site-agent' ) )->sections['changelog'] );
+		$refused = Updater::download( false, '', null, array( 'plugin' => $file ) );
+		$this->assertInstanceOf( WP_Error::class, $refused );
+		$this->assertSame( Updater::license_message(), $refused->get_error_message() );
+		$this->assertFalse( Updater::auto_update( true, (object) array( 'plugin' => $file, 'package' => '' ) ) );
+		$this->assertTrue( Updater::auto_update( true, (object) array( 'plugin' => 'other/other.php', 'package' => '' ) ) );
+		Updater::clear_cache();
+		$this->metadata( SITE_AGENT_VERSION, 'invalid' );
+		$result = Updater::update( false, $headers, $file );
+		$this->assertSame( SITE_AGENT_VERSION, $result['version'], 'The current version is not offered.' );
+		$this->assertArrayNotHasKey( 'upgrade_notice', $result );
 	}
 	public function test_failed_update_requests_are_cached_briefly(): void {
 		$this->activate();

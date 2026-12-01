@@ -3,7 +3,7 @@ Contributors: wpgaurav
 Tags: mcp, developer-tools, ai, automation
 Requires at least: 6.9
 Requires PHP: 8.0
-Stable tag: 1.2.3
+Stable tag: 1.2.4
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,7 +27,7 @@ The upcoming official WordPress MCP Adapter 0.7.0 prerelease is bundled at a rep
 
 Site Agent has no hosted MCP proxy, telemetry or external AI provider SDK. Your chosen client connects directly to WordPress. Its handling of returned data depends on the client's privacy policy. Developer code/commands can make outbound requests if instructed. GeneratePress AI's support tools, when its tools group is on, query GeneratePress's own support service.
 
-Optional update activation sends the license key, site URL, plugin version, WordPress version and PHP version to the FluentCart store at https://gauravtiwari.org/. Credentials are encrypted with Sodium, stored without autoload and bound to this site. Activated licenses contact the store when WordPress checks for updates. Plugin functionality remains available without activation. Privacy policy: https://gauravtiwari.org/privacy-policy/.
+Optional update activation sends the license key, site URL, plugin version, WordPress version and PHP version to the FluentCart store at https://gauravtiwari.org/. Credentials are encrypted with Sodium, stored without autoload and bound to this site. Activated licenses contact the store when WordPress checks for updates. Without a license, WordPress's update check asks the store for the latest version, sending only the product ID and the installed version. Plugin functionality remains available without activation. Privacy policy: https://gauravtiwari.org/privacy-policy/.
 
 An optional history keeps the last 100 tool calls with the time, user ID, tool name, target (post or attachment ID, file path, WP-CLI command name or imported URL host), Application Password name, result status, and duration. It does not store content, code, other arguments, results, IP addresses, or credential secrets. This history is not a tamper-proof security log. Data removal on uninstall is optional.
 
@@ -60,9 +60,12 @@ Open Tools > Site Agent, check Diagnostics, then generate a token and use Test c
 Disable Site Agent or revoke its Application Password. An emergency SITE_AGENT_DISABLED constant in wp-config.php blocks all access, and SITE_AGENT_ALLOW_EXECUTION set to false blocks only source editing, PHP and WP-CLI. Deactivation also disables access until it is explicitly re-enabled, including on every site of a network.
 
 = How do updates work? =
-Get the free checkout license from https://gauravtiwari.org/product/site-agent/ and activate it under Tools > Site Agent. FluentCart supplies automatic updates through protected HTTPS packages. The Update URI protects against unrelated WordPress.org slug matches. Manual release ZIP updates remain available. Licensing never disables the developer tools.
+Get the free checkout license from https://gauravtiwari.org/product/site-agent/ and activate it under Tools > Site Agent. New versions show under Dashboard > Updates and on the Plugins screen with or without a license; installing one needs the license. FluentCart supplies automatic updates through protected HTTPS packages. The Update URI protects against unrelated WordPress.org slug matches. Manual release ZIP updates remain available. Licensing never disables the developer tools.
 
 == Changelog ==
+
+= 1.2.4 =
+* Changed: New Site Agent versions now show under Dashboard > Updates and on the Plugins screen even without an update license, with a link to activate one. Installing the update still needs the license: without it, the update stops with "Activate your Site Agent license to update" instead of WordPress's "Update package not available", and it is never queued as an automatic update. The version check without a license sends only the product ID and installed version.
 
 = 1.2.3 =
 * Fixed: "Not recommended." on the URL authentication switch now shows in red, as on the Application Password card. The switch label's styles had overridden it, and the switch's red dot no longer repeats after it.
