@@ -13,6 +13,8 @@ defined( 'ABSPATH' ) || exit;
 /** Refresh protected package URLs before downloads and verify extracted identity. */
 final class Updater {
 	const CACHE = 'site_agent_update_metadata';
+	/** The public release (version and changelog, never a package), looked up without a license. */
+	const RELEASE = 'site_agent_update_release';
 	/** The plugin's Update URI host. WordPress calls update_plugins_{host} once per update check. */
 	const HOST = 'gauravtiwari.org';
 	/** Seconds to remember a failed update request so an unreachable store cannot stall admin pages. */
@@ -36,11 +38,92 @@ final class Updater {
 		add_filter( 'plugins_api', array( self::class, 'information' ), 20, 3 );
 		add_filter( 'upgrader_pre_download', array( self::class, 'download' ), 10, 4 );
 		add_filter( 'upgrader_source_selection', array( self::class, 'source' ), 10, 4 );
+		add_filter( 'auto_update_plugin', array( self::class, 'auto_update' ), 20, 2 );
+		add_action( 'in_plugin_update_message-' . plugin_basename( SITE_AGENT_FILE ), array( self::class, 'row_message' ), 10, 2 );
 		add_action( 'delete_site_transient_update_plugins', array( self::class, 'clear_cache' ) );
 	}
 
 	public static function clear_cache(): void {
 		delete_transient( self::CACHE );
+		delete_transient( self::RELEASE );
+	}
+
+	/** Why an offered update has no package, shown wherever WordPress lists it. */
+	public static function license_message(): string {
+		return __( 'Activate your Site Agent license to update. Add your key under Tools > Site Agent > License and updates.', 'site-agent' );
+	}
+
+	/**
+	 * Validate a store answer as a Site Agent release.
+	 *
+	 * @param mixed $response Decoded store response.
+	 * @return array|\WP_Error
+	 */
+	private static function validated( $response ) {
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+		$version = (string) ( $response['new_version'] ?? '' );
+		if ( 'site-agent' !== ( $response['slug'] ?? '' ) || ( isset( $response['product_id'] ) && License::PRODUCT_ID !== (int) $response['product_id'] ) || ! preg_match( '/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/D', $version ) ) {
+			return new \WP_Error( 'site_agent_update_identity', __( 'The update metadata does not identify a Site Agent release.', 'site-agent' ) );
+		}
+		// Keep only expected metadata. Never cache echoed credentials from a server.
+		return array_intersect_key( $response, array_flip( array( 'new_version', 'slug', 'product_id', 'requires', 'requires_php', 'tested', 'sections', 'icons', 'banners', 'license_status' ) ) );
+	}
+
+	/**
+	 * The latest public release, looked up without a license so unlicensed sites still see new
+	 * versions. Sends only the product ID and installed version. Never carries a package.
+	 *
+	 * @return array|\WP_Error|null
+	 */
+	public static function release() {
+		if ( self::$fetching ) {
+			return null;
+		}
+		$cached = get_transient( self::RELEASE );
+		if ( is_array( $cached ) && ( $cached['version'] ?? '' ) === SITE_AGENT_VERSION ) {
+			if ( isset( $cached['error'] ) ) {
+				return new \WP_Error( (string) $cached['error'], __( 'The update server could not be reached recently. WordPress will try again later.', 'site-agent' ) );
+			}
+			return $cached['data'];
+		}
+		self::$fetching = true;
+		try {
+			$data = self::validated( License::request( 'get_license_version', array(), false ) );
+			if ( is_wp_error( $data ) ) {
+				set_transient(
+					self::RELEASE,
+					array(
+						'version' => SITE_AGENT_VERSION,
+						'error'   => $data->get_error_code(),
+					),
+					self::FAILURE_TTL
+				);
+				return $data;
+			}
+			$data['package'] = '';
+			set_transient(
+				self::RELEASE,
+				array(
+					'version' => SITE_AGENT_VERSION,
+					'data'    => $data,
+				),
+				4 * HOUR_IN_SECONDS
+			);
+			return $data;
+		} finally {
+			self::$fetching = false;
+		}
+	}
+
+	/**
+	 * The release to show: licensed metadata when this site has an update license, else the public one.
+	 *
+	 * @return array|\WP_Error|null
+	 */
+	public static function offer() {
+		return License::credentials() ? self::metadata() : self::release();
 	}
 
 	public static function package_allowed( string $url ): bool {
@@ -74,25 +157,18 @@ final class Updater {
 			if ( is_wp_error( $response ) && $force && $current && isset( $cached['data'] ) ) {
 				return $cached['data'];
 			}
-			if ( ! is_wp_error( $response ) ) {
-				$version = (string) ( $response['new_version'] ?? '' );
-				if ( 'site-agent' !== ( $response['slug'] ?? '' ) || ( isset( $response['product_id'] ) && License::PRODUCT_ID !== (int) $response['product_id'] ) || ! preg_match( '/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/D', $version ) ) {
-					$response = new \WP_Error( 'site_agent_update_identity', __( 'The update metadata does not identify a Site Agent release.', 'site-agent' ) );
-				}
-			}
-			if ( is_wp_error( $response ) ) {
+			$data = self::validated( $response );
+			if ( is_wp_error( $data ) ) {
 				set_transient(
 					self::CACHE,
 					array(
 						'identity' => $identity,
-						'error'    => $response->get_error_code(),
+						'error'    => $data->get_error_code(),
 					),
 					self::FAILURE_TTL
 				);
-				return $response;
+				return $data;
 			}
-			// Keep only expected metadata. Never cache echoed credentials from a server.
-			$data            = array_intersect_key( $response, array_flip( array( 'new_version', 'slug', 'product_id', 'requires', 'requires_php', 'tested', 'sections', 'icons', 'banners', 'license_status' ) ) );
 			$package         = (string) ( $response['package'] ?? $response['download_link'] ?? '' );
 			$data['package'] = 'valid' === ( $response['license_status'] ?? '' ) && self::package_allowed( $package ) ? $package : '';
 			set_transient(
@@ -112,8 +188,8 @@ final class Updater {
 	/**
 	 * Answer WordPress's update check for this plugin's Update URI host.
 	 *
-	 * Without a licensed package the installed version is reported, so WordPress never queues an
-	 * automatic update that cannot download.
+	 * A newer release is always listed. Without a valid license its package is empty and its
+	 * upgrade notice says how to get one; download() and auto_update() refuse to install it.
 	 *
 	 * @param mixed  $update      Update data from another handler, or false.
 	 * @param array  $plugin_data Plugin headers.
@@ -125,21 +201,63 @@ final class Updater {
 		if ( plugin_basename( SITE_AGENT_FILE ) !== $plugin_file ) {
 			return $update;
 		}
-		$data = self::metadata();
+		$data = self::offer();
 		if ( ! $data || is_wp_error( $data ) ) {
 			return $update;
 		}
-		$offered = '' !== $data['package'] && version_compare( $data['new_version'], SITE_AGENT_VERSION, '>' );
-		return array(
+		$newer = version_compare( $data['new_version'], SITE_AGENT_VERSION, '>' );
+		$entry = array(
 			'slug'         => 'site-agent',
-			'version'      => $offered ? $data['new_version'] : SITE_AGENT_VERSION,
+			'version'      => $newer ? $data['new_version'] : SITE_AGENT_VERSION,
 			'url'          => License::PRODUCT,
-			'package'      => $offered ? $data['package'] : '',
+			'package'      => $newer ? (string) ( $data['package'] ?? '' ) : '',
 			'requires'     => $data['requires'] ?? '6.9',
 			'requires_php' => $data['requires_php'] ?? '8.0',
 			'tested'       => $data['tested'] ?? '',
 			'icons'        => $data['icons'] ?? array(),
 			'banners'      => $data['banners'] ?? array(),
+		);
+		if ( $newer && '' === $entry['package'] ) {
+			$entry['upgrade_notice'] = self::license_message();
+		}
+		return $entry;
+	}
+
+	/**
+	 * Never queue an automatic update that has no package.
+	 *
+	 * @param bool|null $update Whether to update.
+	 * @param object    $item   Update offer.
+	 * @return bool|null
+	 */
+	public static function auto_update( $update, $item ) {
+		if ( is_object( $item ) && ( $item->plugin ?? '' ) === plugin_basename( SITE_AGENT_FILE ) && empty( $item->package ) ) {
+			return false;
+		}
+		return $update;
+	}
+
+	/**
+	 * Add the license line under the Plugins screen's "Automatic update is unavailable" row.
+	 *
+	 * @param array  $plugin_data Plugin data.
+	 * @param object $response    Update offer.
+	 */
+	public static function row_message( $plugin_data, $response ): void {
+		unset( $plugin_data );
+		if ( ! is_object( $response ) || ! empty( $response->package ) ) {
+			return;
+		}
+		printf(
+			' %s',
+			wp_kses(
+				sprintf(
+					/* translators: %s: License and updates screen URL. */
+					__( '<a href="%s">Activate your Site Agent license</a> to update.', 'site-agent' ),
+					esc_url( Admin::url( 'license' ) )
+				),
+				array( 'a' => array( 'href' => true ) )
+			)
 		);
 	}
 
@@ -147,7 +265,7 @@ final class Updater {
 		if ( 'plugin_information' !== $action || 'site-agent' !== ( $args->slug ?? '' ) ) {
 			return $result;
 		}
-		$data = self::metadata();
+		$data = self::offer();
 		if ( ! $data || is_wp_error( $data ) ) {
 			return $result;
 		}
@@ -159,7 +277,7 @@ final class Updater {
 			'homepage'      => License::PRODUCT,
 			'requires'      => $data['requires'] ?? '6.9',
 			'requires_php'  => $data['requires_php'] ?? '8.0',
-			'download_link' => $data['package'],
+			'download_link' => (string) ( $data['package'] ?? '' ),
 			'sections'      => array(
 				'description' => wp_kses_post( $data['sections']['description'] ?? '' ),
 				'changelog'   => wp_kses_post( $data['sections']['changelog'] ?? '' ),
@@ -173,7 +291,13 @@ final class Updater {
 		if ( false !== $reply || ( $extra['plugin'] ?? '' ) !== plugin_basename( SITE_AGENT_FILE ) ) {
 			return $reply;
 		}
+		if ( ! License::credentials() ) {
+			return new \WP_Error( 'site_agent_license_required', self::license_message() );
+		}
 		$data = self::metadata( true );
+		if ( is_array( $data ) && empty( $data['package'] ) && version_compare( $data['new_version'], SITE_AGENT_VERSION, '>' ) ) {
+			return new \WP_Error( 'site_agent_license_required', self::license_message() );
+		}
 		if ( ! $data || is_wp_error( $data ) || empty( $data['package'] ) || ! version_compare( $data['new_version'], SITE_AGENT_VERSION, '>' ) ) {
 			return new \WP_Error( 'site_agent_update_unavailable', __( 'A licensed Site Agent update is not available. Check the update license and try again.', 'site-agent' ) );
 		}
