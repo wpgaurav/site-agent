@@ -181,9 +181,15 @@ final class OAuth {
 		return $parts['scheme'] . '://' . $parts['host'] . $port . '/.well-known/oauth-protected-resource' . $parts['path'];
 	}
 
-	/** Whether host-root paths reach WordPress: pretty permalinks on a site at the host root. */
+	/**
+	 * Whether host-root paths reach WordPress: rewritten pretty permalinks (not /index.php/ ones,
+	 * which the web server never routes for other paths) on a site at the host root.
+	 */
 	private static function root_routed(): bool {
-		return false === strpos( rest_url(), '?' ) && '' === trim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' );
+		global $wp_rewrite;
+		return false === strpos( rest_url(), '?' )
+			&& ! ( $wp_rewrite instanceof \WP_Rewrite && $wp_rewrite->using_index_permalinks() )
+			&& '' === trim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' );
 	}
 
 	/** The 401 challenge on the MCP route, pointing clients at OAuth discovery (RFC 6750, RFC 9728). */

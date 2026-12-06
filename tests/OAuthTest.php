@@ -854,16 +854,20 @@ final class OAuthTest extends TestCase {
 		$response = Url_Auth::response( new WP_REST_Response( array(), 401 ), null, new WP_REST_Request( 'POST', '/site-agent/v1/mcp' ) );
 		$this->assertStringEndsWith( ', error="invalid_token"', $response->get_headers()['WWW-Authenticate'] );
 
+		global $wp_rewrite;
 		$structure = get_option( 'permalink_structure' );
-		update_option( 'permalink_structure', '/%postname%/' );
+		$wp_rewrite->set_permalink_structure( '/%postname%/' );
 		$pretty = OAuth::resource_metadata_url();
-		update_option( 'permalink_structure', '' );
+		$path   = (string) wp_parse_url( OAuth::resource(), PHP_URL_PATH );
+		$served = OAuth::well_known_document( (string) wp_parse_url( $pretty, PHP_URL_PATH ) );
+		$wp_rewrite->set_permalink_structure( '/index.php/%postname%/' );
+		$this->assertSame( rest_url( 'site-agent/v1/oauth/protected-resource' ), OAuth::resource_metadata_url(), 'With /index.php/ permalinks the server never routes /.well-known to WordPress.' );
+		$wp_rewrite->set_permalink_structure( '' );
 		$plain = OAuth::resource_metadata_url();
 		$rest  = rest_url( 'site-agent/v1/oauth/protected-resource' );
-		update_option( 'permalink_structure', $structure );
-		$path = (string) wp_parse_url( OAuth::resource(), PHP_URL_PATH );
+		$wp_rewrite->set_permalink_structure( $structure );
 		$this->assertStringEndsWith( '/.well-known/oauth-protected-resource' . $path, $pretty, 'With pretty permalinks the RFC 9728 well-known URL is advertised.' );
-		$this->assertSame( 'resource', OAuth::well_known_document( (string) wp_parse_url( $pretty, PHP_URL_PATH ) ), 'The advertised URL is one Site Agent serves.' );
+		$this->assertSame( 'resource', $served, 'The advertised URL is one Site Agent serves.' );
 		$this->assertSame( $rest, $plain, 'Without them, the REST copy is advertised.' );
 		$this->config( false );
 		$response = Url_Auth::response( new WP_REST_Response( array(), 401 ), null, new WP_REST_Request( 'POST', '/site-agent/v1/mcp' ) );
