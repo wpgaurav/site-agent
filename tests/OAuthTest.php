@@ -19,6 +19,7 @@ final class OAuthTest extends TestCase {
 
 	protected function tearDown(): void {
 		update_option( Config::OPTION, Config::defaults(), false );
+		Permissions::reset_markup();
 		OAuth::delete_clients();
 		$this->clear_grants();
 		foreach ( $this->users as $user ) {
@@ -152,7 +153,11 @@ final class OAuthTest extends TestCase {
 		return $this->rest(
 			'POST',
 			'/site-agent/v1/oauth/token',
-			array( 'grant_type' => 'refresh_token', 'client_id' => $client, 'refresh_token' => $token )
+			array(
+				'grant_type'    => 'refresh_token',
+				'client_id'     => $client,
+				'refresh_token' => $token,
+			)
 		);
 	}
 
@@ -172,7 +177,7 @@ final class OAuthTest extends TestCase {
 		$done = false;
 		$hook = static function ( $value ) use ( &$done, $callback ) {
 			$is_metadata = null === $value;
-			$is_cas = is_string( $value ) && preg_match( '/^UPDATE .*site_agent_oauth_grant_/s', $value );
+			$is_cas      = is_string( $value ) && preg_match( '/^UPDATE .*site_agent_oauth_grant_/s', $value );
 			if ( ! $done && ( $is_metadata || $is_cas ) ) {
 				$done = true;
 				$callback();
@@ -297,11 +302,11 @@ final class OAuthTest extends TestCase {
 		list( $verifier, $challenge ) = $this->verifier();
 		$tokens                       = $this->tokens( $client, $this->code( $client, $challenge ), $verifier )->get_data();
 		$registration                 = OAuth::client( $client );
-		$registration['used']          = time() - 100 * DAY_IN_SECONDS;
+		$registration['used']         = time() - 100 * DAY_IN_SECONDS;
 		update_option( OAuth::CLIENTS . $client, $registration, false );
 		$this->assertSame( 200, $this->rotate( $client, $tokens['refresh_token'] )->get_status() );
 		$this->assertGreaterThan( time() - 10, OAuth::client( $client )['used'] );
-		$tokens = $this->tokens( $client, $this->code( $client, $challenge ), $verifier )->get_data();
+		$tokens               = $this->tokens( $client, $this->code( $client, $challenge ), $verifier )->get_data();
 		$registration['used'] = time() - 100 * DAY_IN_SECONDS;
 		update_option( OAuth::CLIENTS . $client, $registration, false );
 		$this->assertTrue( Permissions::transport( $this->mcp( $tokens['access_token'] ) ) );
@@ -315,11 +320,11 @@ final class OAuthTest extends TestCase {
 
 	/** Run an admin action without exiting the test process after its redirect. */
 	private function admin_action( string $method, string $action, array $post ): void {
-		$before_post = $_POST;
+		$before_post    = $_POST;
 		$before_request = $_REQUEST;
-		$_POST = $post;
-		$_REQUEST = array( '_wpnonce' => wp_create_nonce( $action ) );
-		$stop = static function () {
+		$_POST          = $post;
+		$_REQUEST       = array( '_wpnonce' => wp_create_nonce( $action ) );
+		$stop           = static function () {
 			throw new RuntimeException( 'test admin redirect' );
 		};
 		add_filter( 'wp_redirect', $stop );
@@ -329,14 +334,14 @@ final class OAuthTest extends TestCase {
 			$this->assertSame( 'test admin redirect', $error->getMessage() );
 		} finally {
 			remove_filter( 'wp_redirect', $stop );
-			$_POST = $before_post;
+			$_POST    = $before_post;
 			$_REQUEST = $before_request;
 		}
 	}
 
 	public function test_registration_exhaustion_has_admin_cleanup_that_keeps_approved_clients(): void {
-		$client                       = $this->register();
-		list( , $challenge )          = $this->verifier();
+		$client              = $this->register();
+		list( , $challenge ) = $this->verifier();
 		$this->code( $client, $challenge );
 		for ( $i = 1; $i < OAuth::MAX_CLIENTS; ++$i ) {
 			$this->register();
@@ -356,8 +361,8 @@ final class OAuthTest extends TestCase {
 		$tokens                       = $this->tokens( $client, $this->code( $client, $challenge ), $verifier )->get_data();
 		$id                           = array_key_first( OAuth::grants( 1 ) );
 		$foreign                      = OAuth::grants( 1 )[ $id ];
-		$foreign['resource']           = 'https://other.example/wp-json/site-agent/v1/mcp';
-		$foreign_id                    = bin2hex( random_bytes( 8 ) );
+		$foreign['resource']          = 'https://other.example/wp-json/site-agent/v1/mcp';
+		$foreign_id                   = bin2hex( random_bytes( 8 ) );
 		$this->store_grant( $foreign_id, $foreign );
 		wp_set_current_user( 1 );
 		$this->admin_action( 'revoke_action', 'site_agent_oauth_revoke', array( 'grant' => 'all' ) );
@@ -367,17 +372,20 @@ final class OAuthTest extends TestCase {
 	}
 
 	public function test_client_cleanup_requires_an_administrator_and_a_valid_nonce(): void {
-		$client = $this->register();
-		$before_post = $_POST;
+		$client         = $this->register();
+		$before_post    = $_POST;
 		$before_request = $_REQUEST;
-		$handler = static function () {
+		$handler        = static function () {
 			return static function ( $message, $title, $args ) {
 				throw new RuntimeException( 'blocked admin action', (int) ( $args['response'] ?? 500 ) );
 			};
 		};
 		add_filter( 'wp_die_handler', $handler );
 		try {
-			$_POST = array( 'client' => $client, 'grant' => 'all' );
+			$_POST    = array(
+				'client' => $client,
+				'grant'  => 'all',
+			);
 			$_REQUEST = array( '_wpnonce' => 'invalid-nonce' );
 			foreach ( array( 'remove_client_action', 'revoke_action' ) as $method ) {
 				foreach ( array( 0, 1 ) as $user ) {
@@ -393,7 +401,7 @@ final class OAuthTest extends TestCase {
 			}
 		} finally {
 			remove_filter( 'wp_die_handler', $handler );
-			$_POST = $before_post;
+			$_POST    = $before_post;
 			$_REQUEST = $before_request;
 		}
 	}
@@ -408,7 +416,7 @@ final class OAuthTest extends TestCase {
 		delete_option( OAuth::GRANT_PREFIX . '1_' . $id );
 		update_user_meta( 1, OAuth::GRANTS, array( $id => $legacy ) );
 		$second = $this->rotate( $client, $tokens['refresh_token'] )->get_data();
-		$third = $this->rotate( $client, $second['refresh_token'] )->get_data();
+		$third  = $this->rotate( $client, $second['refresh_token'] )->get_data();
 		$this->assertSame( 400, $this->rotate( $client, $tokens['refresh_token'] )->get_status() );
 		$this->assertSame( array(), OAuth::grants( 1 ) );
 		$this->assertFalse( Permissions::transport( $this->mcp( $third['access_token'] ) ) );
@@ -425,7 +433,7 @@ final class OAuthTest extends TestCase {
 			$current = $response->get_data();
 		}
 		$grants = OAuth::grants( 1 );
-		$grant = reset( $grants );
+		$grant  = reset( $grants );
 		$this->assertSame( array(), $grant['legacy_refresh_hashes'] );
 		$this->assertSame( 20, $grant['refresh_generation'] );
 		$forged = substr( $first['refresh_token'], 0, -35 ) . str_repeat( 'x', 35 );
@@ -445,7 +453,7 @@ final class OAuthTest extends TestCase {
 		delete_option( OAuth::GRANT_PREFIX . '1_' . $id );
 		update_user_meta( 1, OAuth::GRANTS, array( $id => $legacy ) );
 		$interleaved = false;
-		$hook = function ( $query ) use ( $tokens, &$interleaved ) {
+		$hook        = function ( $query ) use ( $tokens, &$interleaved ) {
 			if ( ! $interleaved && 0 === strpos( $query, 'INSERT' ) && false !== strpos( $query, 'site_agent_oauth_grant_' ) ) {
 				$interleaved = true;
 				$this->rest( 'POST', '/site-agent/v1/oauth/revoke', array( 'token' => $tokens['refresh_token'] ) );
@@ -464,12 +472,12 @@ final class OAuthTest extends TestCase {
 	}
 
 	public function test_client_cleanup_preserves_concurrent_approval_and_retries_explicit_removal(): void {
-		$client = $this->register();
+		$client  = $this->register();
 		$changes = 0;
-		$hook = static function ( $query ) use ( $client, &$changes ) {
+		$hook    = static function ( $query ) use ( $client, &$changes ) {
 			if ( $changes < 1 && 0 === strpos( $query, 'DELETE' ) && false !== strpos( $query, 'site_agent_oauth_client_' ) ) {
 				++$changes;
-				$registration = OAuth::client( $client );
+				$registration         = OAuth::client( $client );
 				$registration['used'] = time() + $changes;
 				update_option( OAuth::CLIENTS . $client, $registration, false );
 			}
@@ -484,7 +492,7 @@ final class OAuthTest extends TestCase {
 		}
 		$this->assertSame( 1, $changes );
 		$this->assertNotNull( OAuth::client( $client ), 'Bulk cleanup must preserve a concurrently approved application.' );
-		$registration = OAuth::client( $client );
+		$registration         = OAuth::client( $client );
 		$registration['used'] = time() - DAY_IN_SECONDS;
 		update_option( OAuth::CLIENTS . $client, $registration, false );
 		$changes = 0;
@@ -527,7 +535,9 @@ final class OAuthTest extends TestCase {
 		$this->assertSame( array( OAuth::issuer() ), $resource['authorization_servers'] );
 		$server = $this->rest( 'GET', '/site-agent/v1/oauth/authorization-server' )->get_data();
 		$this->assertSame( array( 'S256' ), $server['code_challenge_methods_supported'] );
-		$this->assertSame( array( 'none' ), $server['token_endpoint_auth_methods_supported'] );
+		$this->assertSame( array( 'none', 'client_secret_post', 'client_secret_basic' ), $server['token_endpoint_auth_methods_supported'] );
+		$this->assertSame( $server['token_endpoint_auth_methods_supported'], $server['revocation_endpoint_auth_methods_supported'] );
+		$this->assertSame( rest_url( 'site-agent/v1/oauth/register' ), $server['registration_endpoint'] );
 		$this->assertSame( OAuth::authorization_endpoint(), $server['authorization_endpoint'] );
 		$this->assertContains( 'php_execute', $server['scopes_supported'] );
 	}
@@ -555,7 +565,7 @@ final class OAuthTest extends TestCase {
 			'resource'              => OAuth::resource(),
 			'scope'                 => 'site-agent content_write',
 		);
-		$response = $this->rest( 'GET', '/site-agent/v1/oauth/authorize', $params );
+		$response            = $this->rest( 'GET', '/site-agent/v1/oauth/authorize', $params );
 		$this->assertSame( 302, $response->get_status() );
 		$this->assertSame( 'no-store', $response->get_headers()['Cache-Control'] );
 		$location = $response->get_headers()['Location'];
@@ -609,10 +619,28 @@ final class OAuthTest extends TestCase {
 				'/site-agent/v1/oauth/register',
 				array(
 					'redirect_uris'              => array( 'https://a.example/cb' ),
-					'token_endpoint_auth_method' => 'client_secret_basic',
+					'token_endpoint_auth_method' => 'private_key_jwt',
 				)
 			)->get_status()
 		);
+		// Optional RFC 7591 metadata is accepted and ignored.
+		$public = $this->rest(
+			'POST',
+			'/site-agent/v1/oauth/register',
+			array(
+				'redirect_uris'    => array( 'https://a.example/cb' ),
+				'client_name'      => 'Cloud client',
+				'scope'            => 'site-agent',
+				'software_id'      => 'x',
+				'software_version' => '1.0',
+				'logo_uri'         => 'https://a.example/logo.png',
+				'client_uri'       => 'https://a.example',
+				'response_types'   => array( 'code' ),
+			)
+		);
+		$this->assertSame( 201, $public->get_status() );
+		$this->assertSame( 'none', $public->get_data()['token_endpoint_auth_method'] );
+		$this->assertArrayNotHasKey( 'client_secret', $public->get_data() );
 		$this->assertStringStartsWith( 'sa-', $this->register() );
 	}
 
@@ -822,9 +850,359 @@ final class OAuthTest extends TestCase {
 	public function test_unauthenticated_mcp_responses_point_to_oauth_discovery(): void {
 		Permissions::denied( 'unauthenticated' );
 		$response = Url_Auth::response( new WP_REST_Response( array(), 401 ), null, new WP_REST_Request( 'POST', '/site-agent/v1/mcp' ) );
-		$this->assertStringContainsString( 'resource_metadata="' . OAuth::resource_metadata_url() . '"', $response->get_headers()['WWW-Authenticate'] );
+		$this->assertSame( 'Bearer realm="site-agent", resource_metadata="' . OAuth::resource_metadata_url() . '", scope="site-agent"', $response->get_headers()['WWW-Authenticate'] );
+		Permissions::denied( 'invalid_token' );
+		$response = Url_Auth::response( new WP_REST_Response( array(), 401 ), null, new WP_REST_Request( 'POST', '/site-agent/v1/mcp' ) );
+		$this->assertStringEndsWith( ', error="invalid_token"', $response->get_headers()['WWW-Authenticate'] );
+
+		global $wp_rewrite;
+		$structure = get_option( 'permalink_structure' );
+		$wp_rewrite->set_permalink_structure( '/%postname%/' );
+		$pretty = OAuth::resource_metadata_url();
+		$path   = (string) wp_parse_url( OAuth::resource(), PHP_URL_PATH );
+		$served = OAuth::well_known_document( (string) wp_parse_url( $pretty, PHP_URL_PATH ) );
+		$wp_rewrite->set_permalink_structure( '/index.php/%postname%/' );
+		$this->assertSame( rest_url( 'site-agent/v1/oauth/protected-resource' ), OAuth::resource_metadata_url(), 'With /index.php/ permalinks the server never routes /.well-known to WordPress.' );
+		$wp_rewrite->set_permalink_structure( '' );
+		$plain = OAuth::resource_metadata_url();
+		$rest  = rest_url( 'site-agent/v1/oauth/protected-resource' );
+		$wp_rewrite->set_permalink_structure( $structure );
+		$this->assertStringEndsWith( '/.well-known/oauth-protected-resource' . $path, $pretty, 'With pretty permalinks the RFC 9728 well-known URL is advertised.' );
+		$this->assertSame( 'resource', $served, 'The advertised URL is one Site Agent serves.' );
+		$this->assertSame( $rest, $plain, 'Without them, the REST copy is advertised.' );
 		$this->config( false );
 		$response = Url_Auth::response( new WP_REST_Response( array(), 401 ), null, new WP_REST_Request( 'POST', '/site-agent/v1/mcp' ) );
 		$this->assertArrayNotHasKey( 'WWW-Authenticate', $response->get_headers() );
+	}
+
+	/** Register a confidential client and return its ID and secret. */
+	private function register_confidential( string $method ): array {
+		$response = $this->rest(
+			'POST',
+			'/site-agent/v1/oauth/register',
+			array(
+				'redirect_uris'              => array( 'https://client.example/callback' ),
+				'client_name'                => 'Cloud client',
+				'token_endpoint_auth_method' => $method,
+			)
+		);
+		$this->assertSame( 201, $response->get_status(), wp_json_encode( $response->get_data() ) );
+		$data = $response->get_data();
+		$this->assertSame( $method, $data['token_endpoint_auth_method'] );
+		$this->assertSame( 0, $data['client_secret_expires_at'] );
+		$this->assertMatchesRegularExpression( '/^[A-Za-z0-9_-]{43}$/', $data['client_secret'] );
+		$stored = OAuth::client( $data['client_id'] );
+		$this->assertStringNotContainsString( $data['client_secret'], maybe_serialize( $stored ), 'Only a keyed hash of the secret is stored.' );
+		return array( $data['client_id'], $data['client_secret'] );
+	}
+
+	private function exchange( string $code, string $verifier, array $params = array(), array $headers = array() ): WP_REST_Response {
+		return $this->rest(
+			'POST',
+			'/site-agent/v1/oauth/token',
+			$params + array(
+				'grant_type'    => 'authorization_code',
+				'code'          => $code,
+				'redirect_uri'  => 'https://client.example/callback',
+				'code_verifier' => $verifier,
+			),
+			$headers
+		);
+	}
+
+	public function test_confidential_clients_authenticate_with_their_secret_and_still_need_pkce(): void {
+		list( $client, $secret )      = $this->register_confidential( 'client_secret_post' );
+		list( $verifier, $challenge ) = $this->verifier();
+
+		$missing = $this->exchange( $this->code( $client, $challenge ), $verifier, array( 'client_id' => $client ) );
+		$this->assertSame( 401, $missing->get_status() );
+		$this->assertSame( 'invalid_client', $missing->get_data()['error'] );
+		$wrong = $this->exchange(
+			$this->code( $client, $challenge ),
+			$verifier,
+			array(
+				'client_id'     => $client,
+				'client_secret' => 'wrong',
+			)
+		);
+		$this->assertSame( 401, $wrong->get_status() );
+		$this->assertArrayNotHasKey( 'WWW-Authenticate', $wrong->get_headers(), 'Only Basic failures challenge for Basic.' );
+		$this->assertSame(
+			400,
+			$this->exchange(
+				$this->code( $client, $challenge ),
+				'x' . $verifier,
+				array(
+					'client_id'     => $client,
+					'client_secret' => $secret,
+				)
+			)->get_status(),
+			'A secret never replaces PKCE.'
+		);
+
+		$tokens = $this->exchange(
+			$this->code( $client, $challenge ),
+			$verifier,
+			array(
+				'client_id'     => $client,
+				'client_secret' => $secret,
+			)
+		);
+		$this->assertSame( 200, $tokens->get_status(), wp_json_encode( $tokens->get_data() ) );
+		$tokens = $tokens->get_data();
+		$this->assertTrue( Permissions::transport( $this->mcp( $tokens['access_token'] ) ) );
+
+		$refresh = array(
+			'grant_type'    => 'refresh_token',
+			'refresh_token' => $tokens['refresh_token'],
+			'client_id'     => $client,
+		);
+		$this->assertSame( 401, $this->rest( 'POST', '/site-agent/v1/oauth/token', $refresh )->get_status() );
+		$rotated = $this->rest( 'POST', '/site-agent/v1/oauth/token', $refresh + array( 'client_secret' => $secret ) );
+		$this->assertSame( 200, $rotated->get_status() );
+
+		$revoke = array( 'token' => $rotated->get_data()['refresh_token'] );
+		$this->assertSame( 401, $this->rest( 'POST', '/site-agent/v1/oauth/revoke', $revoke + array( 'client_id' => $client ) )->get_status() );
+		$this->assertSame(
+			200,
+			$this->rest(
+				'POST',
+				'/site-agent/v1/oauth/revoke',
+				$revoke + array(
+					'client_id'     => $client,
+					'client_secret' => $secret,
+				)
+			)->get_status()
+		);
+		$this->assertSame( array(), OAuth::grants( 1 ) );
+	}
+
+	public function test_client_secret_basic_works_and_bad_basic_credentials_are_challenged(): void {
+		list( $client, $secret )      = $this->register_confidential( 'client_secret_basic' );
+		list( $verifier, $challenge ) = $this->verifier();
+		$basic                        = static function ( string $id, string $password ): array {
+			return array( 'Authorization' => 'Basic ' . base64_encode( rawurlencode( $id ) . ':' . rawurlencode( $password ) ) );
+		};
+
+		$bad = $this->exchange( $this->code( $client, $challenge ), $verifier, array(), $basic( $client, 'wrong' ) );
+		$this->assertSame( 401, $bad->get_status() );
+		$this->assertSame( 'Basic realm="site-agent"', $bad->get_headers()['WWW-Authenticate'] );
+		$this->assertSame( 401, $this->exchange( $this->code( $client, $challenge ), $verifier, array( 'client_secret' => $secret ), $basic( $client, $secret ) )->get_status(), 'One authentication method per request.' );
+		$this->assertSame( 401, $this->exchange( $this->code( $client, $challenge ), $verifier, array( 'client_id' => $this->register() ), $basic( $client, $secret ) )->get_status(), 'Body and header must name the same client.' );
+
+		$tokens = $this->exchange( $this->code( $client, $challenge ), $verifier, array(), $basic( $client, $secret ) );
+		$this->assertSame( 200, $tokens->get_status(), wp_json_encode( $tokens->get_data() ) );
+
+		// Server-level Basic authentication in front of WordPress is not a client credential.
+		$public                       = $this->register();
+		list( $verifier, $challenge ) = $this->verifier();
+		$this->assertSame( 200, $this->exchange( $this->code( $public, $challenge ), $verifier, array( 'client_id' => $public ), $basic( 'staging', 'password' ) )->get_status() );
+	}
+
+	public function test_public_clients_present_no_secret_and_revoke_only_their_own_tokens(): void {
+		$client                       = $this->register();
+		list( $verifier, $challenge ) = $this->verifier();
+		$this->assertSame(
+			401,
+			$this->exchange(
+				$this->code( $client, $challenge ),
+				$verifier,
+				array(
+					'client_id'     => $client,
+					'client_secret' => 'invented',
+				)
+			)->get_status()
+		);
+		$this->assertSame(
+			401,
+			$this->exchange(
+				$this->code( $client, $challenge ),
+				$verifier,
+				array(
+					'client_id'     => 'sa-' . str_repeat( '0', 32 ),
+					'client_secret' => 'x',
+				)
+			)->get_status(),
+			'An unknown client with a secret fails client authentication.'
+		);
+		$tokens = $this->tokens( $client, $this->code( $client, $challenge ), $verifier )->get_data();
+
+		$this->assertSame(
+			200,
+			$this->rest(
+				'POST',
+				'/site-agent/v1/oauth/revoke',
+				array(
+					'token'     => $tokens['access_token'],
+					'client_id' => $this->register(),
+				)
+			)->get_status()
+		);
+		$this->assertCount( 1, OAuth::grants( 1 ), 'Another client cannot revoke this grant.' );
+		$this->assertSame( 200, $this->rest( 'POST', '/site-agent/v1/oauth/revoke', array( 'token' => $tokens['access_token'] ) )->get_status() );
+		$this->assertSame( array(), OAuth::grants( 1 ), 'The token holder can still revoke without naming a client.' );
+	}
+
+	public function test_mcp_routes_allow_and_expose_the_transport_headers_to_browsers(): void {
+		$own   = new WP_REST_Request( 'OPTIONS', '/site-agent/v1/mcp' );
+		$other = new WP_REST_Request( 'OPTIONS', '/wp/v2/posts' );
+		$this->assertContains( 'MCP-Protocol-Version', apply_filters( 'rest_allowed_cors_headers', array( 'Authorization' ), $own ) );
+		$this->assertContains( 'Mcp-Session-Id', apply_filters( 'rest_allowed_cors_headers', array( 'Authorization' ), $own ) );
+		$this->assertContains( 'WWW-Authenticate', apply_filters( 'rest_exposed_cors_headers', array( 'Link' ), $own ) );
+		$this->assertContains( 'Mcp-Session-Id', apply_filters( 'rest_exposed_cors_headers', array( 'Link' ), $own ) );
+		$this->assertSame( array( 'Authorization' ), apply_filters( 'rest_allowed_cors_headers', array( 'Authorization' ), $other ) );
+		$this->assertSame( array( 'Link' ), apply_filters( 'rest_exposed_cors_headers', array( 'Link' ), $other ) );
+	}
+
+	public function test_basic_credentials_at_the_token_endpoint_are_never_an_application_password_login(): void {
+		global $wp;
+		$before                       = $wp->query_vars['rest_route'] ?? null;
+		$wp->query_vars['rest_route'] = '/site-agent/v1/oauth/token';
+		$token                        = apply_filters( 'application_password_is_api_request', true );
+		$wp->query_vars['rest_route'] = '/site-agent/v1/mcp';
+		$mcp                          = apply_filters( 'application_password_is_api_request', true );
+		$wp->query_vars['rest_route'] = $before;
+		$this->assertFalse( $token );
+		$this->assertTrue( $mcp );
+	}
+
+	public function test_the_root_resource_document_is_answered_only_when_unclaimed(): void {
+		$structure = get_option( 'permalink_structure' );
+		update_option( 'permalink_structure', '/%postname%/' );
+		$empty          = new WP_Query();
+		$empty->posts   = array();
+		$claimed        = new WP_Query();
+		$claimed->posts = array( get_post( 1 ) ?? new WP_Post( (object) array( 'ID' => 1 ) ) );
+		$this->assertTrue( OAuth::serves_root( '/.well-known/oauth-protected-resource', $empty ) );
+		$this->assertTrue( OAuth::serves_root( '/.well-known/oauth-protected-resource/', $empty ) );
+		$this->assertFalse( OAuth::serves_root( '/.well-known/oauth-protected-resource', $claimed ), 'Another plugin\'s route found content: not Site Agent\'s to answer.' );
+		$this->assertFalse( OAuth::serves_root( '/.well-known/oauth-authorization-server', $empty ), 'The root issuer is never Site Agent\'s.' );
+		$this->assertFalse( OAuth::serves_root( '/.well-known/oauth-protected-resource', null ) );
+		$this->config( false );
+		$this->assertFalse( OAuth::serves_root( '/.well-known/oauth-protected-resource', $empty ) );
+		$this->config( true );
+		update_option( 'permalink_structure', '' );
+		$this->assertFalse( OAuth::serves_root( '/.well-known/oauth-protected-resource', $empty ) );
+		update_option( 'permalink_structure', $structure );
+		$this->assertSame( 'preempted', OAuth::root_resource( 'preempted', $empty ) );
+	}
+
+	public function test_the_rank_math_mcp_server_switch_turns_off_its_bundled_oauth_server(): void {
+		$this->assertFalse( Config::defaults()['rank_math_mcp_off'], 'Other plugins are left alone unless an administrator chooses.' );
+		$this->assertTrue( apply_filters( 'wpmedia_mcp_oauth_server_enabled', true ) );
+		$this->config( true, array( 'rank_math_mcp_off' => true ) );
+		$this->assertFalse( apply_filters( 'wpmedia_mcp_oauth_server_enabled', true ) );
+		$this->config(
+			false,
+			array(
+				'enabled'           => false,
+				'rank_math_mcp_off' => true,
+			)
+		);
+		$this->assertFalse( apply_filters( 'wpmedia_mcp_oauth_server_enabled', true ), 'The choice holds while Site Agent access is off.' );
+
+		$this->assertTrue( Config::sanitize( array( 'rank_math_mcp_off' => '1' ) )['rank_math_mcp_off'] );
+		$this->assertFalse( Config::sanitize( array() )['rank_math_mcp_off'] );
+	}
+
+	public function test_changing_the_rank_math_switch_rebuilds_rewrite_rules(): void {
+		$deleted = 0;
+		$spy     = static function ( $option ) use ( &$deleted ) {
+			$deleted += 'rewrite_rules' === $option ? 1 : 0;
+		};
+		$rules   = get_option( 'rewrite_rules' );
+		$present = static function () {
+			// delete_option() reports only a row that exists, so write a fresh one past any stale cache.
+			wp_cache_delete( 'rewrite_rules', 'options' );
+			wp_cache_delete( 'alloptions', 'options' );
+			wp_cache_delete( 'notoptions', 'options' );
+			update_option( 'rewrite_rules', array( 'site-agent-test-' . wp_generate_password( 8, false ) => 'index.php' ) );
+		};
+		add_action( 'delete_option', $spy );
+		$present();
+		OAuth::settings_changed(
+			array( 'rank_math_mcp_off' => false ),
+			array(
+				'rank_math_mcp_off' => false,
+				'bricks'            => true,
+			)
+		);
+		$this->assertSame( 0, $deleted, 'Other setting changes keep the rules.' );
+		$present();
+		OAuth::settings_changed( array( 'rank_math_mcp_off' => false ), array( 'rank_math_mcp_off' => true ) );
+		$this->assertSame( 1, $deleted );
+		$present();
+		$this->config( true, array( 'rank_math_mcp_off' => true ) );
+		$present();
+		$this->config( true, array( 'rank_math_mcp_off' => false ) );
+		remove_action( 'delete_option', $spy );
+		update_option( 'rewrite_rules', $rules );
+		$this->assertSame( 3, $deleted, 'Saving the settings option triggers the rebuild each time the choice changes.' );
+	}
+
+	public function test_connections_that_cannot_run_code_lose_unfiltered_html(): void {
+		$this->config(
+			true,
+			array(
+				'content_write' => true,
+				'php_execute'   => false,
+				'file_write'    => false,
+				'cli_execute'   => false,
+			)
+		);
+		wp_set_current_user( 1 );
+		$this->assertTrue( current_user_can( 'unfiltered_html' ) );
+		$this->assertTrue( Permissions::transport( new WP_REST_Request( 'POST', '/site-agent/v1/mcp' ) ) );
+		$this->assertFalse( current_user_can( 'unfiltered_html' ), 'Content tools never save raw scripts when code is off.' );
+		$this->assertArrayNotHasKey( 'html', get_allowed_mime_types(), 'Nor upload HTML.' );
+		$post = wp_insert_post(
+			array(
+				'post_title'   => 'Audit',
+				'post_content' => '<p>ok</p><script>alert(1)</script>',
+				'post_status'  => 'draft',
+			)
+		);
+		$this->assertStringNotContainsString( '<script>', get_post_field( 'post_content', $post ) );
+		wp_delete_post( $post, true );
+
+		if ( SiteAgent\Config::group_available( 'php_execute' ) ) {
+			// A connection that may run code anyway keeps unfiltered HTML.
+			$this->config(
+				true,
+				array(
+					'content_write' => true,
+					'php_execute'   => true,
+				)
+			);
+			$this->assertTrue( Permissions::transport( new WP_REST_Request( 'POST', '/site-agent/v1/mcp' ) ) );
+			$this->assertTrue( current_user_can( 'unfiltered_html' ) );
+
+			// An OAuth grant without code groups is restricted even when the site allows PHP.
+			wp_set_current_user( 0 );
+			$client                       = $this->register();
+			list( $verifier, $challenge ) = $this->verifier();
+			$tokens                       = $this->tokens( $client, $this->code( $client, $challenge, array( 'content_write' ) ), $verifier )->get_data();
+			$this->assertTrue( Permissions::transport( $this->mcp( $tokens['access_token'] ) ) );
+			$this->assertFalse( current_user_can( 'unfiltered_html' ) );
+		}
+		Permissions::reset_markup();
+		wp_set_current_user( 0 );
+	}
+
+	public function test_a_client_secret_in_the_url_is_never_accepted(): void {
+		list( $client, $secret )      = $this->register_confidential( 'client_secret_post' );
+		list( $verifier, $challenge ) = $this->verifier();
+		$request                      = new WP_REST_Request( 'POST', '/site-agent/v1/oauth/token' );
+		$request->set_body_params(
+			array(
+				'grant_type'    => 'authorization_code',
+				'code'          => $this->code( $client, $challenge ),
+				'client_id'     => $client,
+				'redirect_uri'  => 'https://client.example/callback',
+				'code_verifier' => $verifier,
+			)
+		);
+		$request->set_query_params( array( 'client_secret' => $secret ) );
+		$this->assertSame( 401, rest_do_request( $request )->get_status() );
 	}
 }

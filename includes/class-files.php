@@ -449,8 +449,10 @@ final class Files {
 		if ( $active ) {
 			return new \WP_Error( 'lock_failed', __( 'The file could not be locked.', 'site-agent' ) );
 		}
-		$root = realpath( WP_CONTENT_DIR );
-		$file = get_temp_dir() . 'site-agent-files-' . hash( 'sha256', (string) $root ) . '.lock';
+		$root    = realpath( WP_CONTENT_DIR );
+		$private = Process::private_dir();
+		// In the shared temp directory another account could hold or block the lock.
+		$file = '' !== $private ? $private . '/files-' . hash( 'sha256', (string) $root ) . '.lock' : get_temp_dir() . 'site-agent-files-' . hash( 'sha256', (string) $root ) . '.lock';
 		if ( is_link( $file ) ) {
 			return new \WP_Error( 'lock_failed', __( 'The file could not be locked.', 'site-agent' ) );
 		}

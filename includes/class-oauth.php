@@ -25,6 +25,7 @@ final class OAuth {
 	const MAX_CLIENTS   = 200;
 	const MAX_GRANTS    = 20;
 	const MAX_REDIRECTS = 5;
+	const AUTH_METHODS  = array( 'none', 'client_secret_post', 'client_secret_basic' );
 
 	/**
 	 * Grant that authenticated this request, with its client name.
@@ -37,6 +38,23 @@ final class OAuth {
 		add_action( 'rest_api_init', array( self::class, 'routes' ) );
 		// Before WordPress routing, so /.well-known paths never reach the 404 template.
 		add_action( 'parse_request', array( self::class, 'well_known' ), 0 );
+		// The root resource document only when no other plugin's route claimed it.
+		add_filter( 'pre_handle_404', array( self::class, 'root_resource' ), PHP_INT_MAX, 2 );
+		add_filter( 'rest_allowed_cors_headers', array( self::class, 'cors_allowed' ), 10, 2 );
+		add_filter( 'rest_exposed_cors_headers', array( self::class, 'cors_exposed' ), 10, 2 );
+		// Basic credentials at the token and revocation endpoints belong to OAuth clients, not users.
+		add_filter( 'application_password_is_api_request', array( self::class, 'application_password_request' ) );
+		add_filter( 'wpmedia_mcp_oauth_server_enabled', array( self::class, 'foreign_server' ), PHP_INT_MAX );
+		add_action( 'update_option_' . Config::OPTION, array( self::class, 'settings_changed' ), 10, 2 );
+		add_action(
+			'add_option_' . Config::OPTION,
+			static function ( $option, $value ) {
+				unset( $option );
+				self::settings_changed( array(), $value );
+			},
+			10,
+			2
+		);
 		add_action( 'admin_menu', array( self::class, 'hidden_page' ) );
 		add_action( 'admin_init', array( self::class, 'authorize_page' ), 0 );
 		// A client that appends its parameters with "?" sends page=site-agent-authorize?response_type=...,
@@ -44,6 +62,46 @@ final class OAuth {
 		add_action( 'admin_page_access_denied', array( self::class, 'repair_authorize_url' ) );
 		add_action( 'admin_post_site_agent_oauth_revoke', array( self::class, 'revoke_action' ) );
 		add_action( 'admin_post_site_agent_oauth_remove_client', array( self::class, 'remove_client_action' ) );
+	}
+
+	/**
+	 * Whether the wp-media MCP OAuth server that Rank Math (and WP Rocket) bundle is on this site.
+	 * Enabled by default, it answers the site-root /.well-known OAuth discovery addresses, where
+	 * some MCP clients look before Site Agent's own.
+	 */
+	public static function foreign_server_present(): bool {
+		return class_exists( 'WPMedia\\MCP\\OAuth\\Context' );
+	}
+
+	/**
+	 * Turn the bundled wp-media MCP OAuth server off when the administrator chose to, through the
+	 * filter that library documents for exactly this.
+	 *
+	 * @param mixed $enabled Whether that server is enabled.
+	 * @return mixed
+	 */
+	public static function foreign_server( $enabled ) {
+		return ! empty( Config::get()['rank_math_mcp_off'] ) ? false : $enabled;
+	}
+
+	/**
+	 * That server's discovery and sign-in addresses are rewrite rules, so rebuild the rules on the
+	 * next request whenever the choice changes.
+	 *
+	 * @param mixed $old_value Previous settings.
+	 * @param mixed $value     New settings.
+	 */
+	public static function settings_changed( $old_value, $value ): void {
+		$before = is_array( $old_value ) && ! empty( $old_value['rank_math_mcp_off'] );
+		$after  = is_array( $value ) && ! empty( $value['rank_math_mcp_off'] );
+		if ( $before !== $after ) {
+			delete_option( 'rewrite_rules' );
+		}
+	}
+
+	/** HTTPS, as the MCP route itself requires, except on a local environment. */
+	private static function secure(): bool {
+		return is_ssl() || 'local' === wp_get_environment_type();
 	}
 
 	public static function enabled(): bool {
@@ -114,9 +172,35 @@ final class OAuth {
 		exit;
 	}
 
-	/** Where clients find the protected resource metadata. Served through REST, so no server rewrite is needed. */
+	/**
+	 * Where clients find the protected resource metadata: the RFC 9728 well-known URL, which some
+	 * MCP clients insist on, wherever WordPress answers at the host root. Elsewhere, the REST copy,
+	 * which needs no server rewrite. Both URLs always serve the same document.
+	 */
 	public static function resource_metadata_url(): string {
-		return rest_url( 'site-agent/v1/oauth/protected-resource' );
+		if ( ! self::root_routed() ) {
+			return rest_url( 'site-agent/v1/oauth/protected-resource' );
+		}
+		$parts = wp_parse_url( self::resource() );
+		$port  = isset( $parts['port'] ) ? ':' . $parts['port'] : '';
+		return $parts['scheme'] . '://' . $parts['host'] . $port . '/.well-known/oauth-protected-resource' . $parts['path'];
+	}
+
+	/**
+	 * Whether host-root paths reach WordPress: rewritten pretty permalinks (not /index.php/ ones,
+	 * which the web server never routes for other paths) on a site at the host root.
+	 */
+	private static function root_routed(): bool {
+		global $wp_rewrite;
+		return false === strpos( rest_url(), '?' )
+			&& ! ( $wp_rewrite instanceof \WP_Rewrite && $wp_rewrite->using_index_permalinks() )
+			&& '' === trim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' );
+	}
+
+	/** The 401 challenge on the MCP route, pointing clients at OAuth discovery (RFC 6750, RFC 9728). */
+	public static function www_authenticate( string $error = '' ): string {
+		$challenge = 'Bearer realm="site-agent", resource_metadata="' . self::resource_metadata_url() . '", scope="' . self::BASE_SCOPE . '"';
+		return '' !== $error ? $challenge . ', error="' . $error . '"' : $challenge;
 	}
 
 	/**
@@ -167,8 +251,8 @@ final class OAuth {
 			'response_modes_supported'                   => array( 'query' ),
 			'grant_types_supported'                      => array( 'authorization_code', 'refresh_token' ),
 			'code_challenge_methods_supported'           => array( 'S256' ),
-			'token_endpoint_auth_methods_supported'      => array( 'none' ),
-			'revocation_endpoint_auth_methods_supported' => array( 'none' ),
+			'token_endpoint_auth_methods_supported'      => self::AUTH_METHODS,
+			'revocation_endpoint_auth_methods_supported' => self::AUTH_METHODS,
 			'authorization_response_iss_parameter_supported' => true,
 		);
 	}
@@ -289,17 +373,99 @@ final class OAuth {
 	}
 
 	public static function well_known(): void {
-		$uri      = isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Compared against fixed paths only.
-		$path     = (string) wp_parse_url( $uri, PHP_URL_PATH );
+		$path     = self::request_path();
 		$document = false !== strpos( $path, '/.well-known/' ) ? self::well_known_document( $path ) : '';
 		if ( '' === $document || ! self::enabled() ) {
 			return;
 		}
+		self::send_metadata( 'resource' === $document ? self::resource_metadata() : self::server_metadata() );
+	}
+
+	/** The request path, compared against fixed paths only. */
+	private static function request_path(): string {
+		$uri = isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Compared against fixed paths only.
+		return (string) wp_parse_url( $uri, PHP_URL_PATH );
+	}
+
+	/**
+	 * Whether Site Agent may answer the host root's protected resource document: MCP clients fall
+	 * back to it, but it belongs to whichever plugin's route claimed it, so Site Agent answers only
+	 * a request that matched nothing else and found no content.
+	 *
+	 * @param mixed $query The main query.
+	 */
+	public static function serves_root( string $path, $query ): bool {
+		return '/.well-known/oauth-protected-resource' === '/' . trim( $path, '/' ) && $query instanceof \WP_Query && ! $query->posts && self::root_routed() && self::enabled();
+	}
+
+	/**
+	 * Answer an otherwise unclaimed root protected resource document before WordPress sends a 404
+	 * or a trailing-slash redirect.
+	 *
+	 * @param mixed $preempt Whether another callback already handled the 404.
+	 * @param mixed $query   The main query.
+	 * @return mixed Unchanged when the request is not Site Agent's to answer.
+	 */
+	public static function root_resource( $preempt, $query ) {
+		if ( $preempt || ! self::serves_root( self::request_path(), $query ) ) {
+			return $preempt;
+		}
+		self::send_metadata( self::resource_metadata() );
+	}
+
+	/** Send a metadata document that any origin may read, then exit. */
+	private static function send_metadata( array $document ): void {
+		status_header( 200 );
 		nocache_headers();
 		header( 'Content-Type: application/json; charset=utf-8' );
 		header( 'Access-Control-Allow-Origin: *' );
-		echo wp_json_encode( 'resource' === $document ? self::resource_metadata() : self::server_metadata(), JSON_UNESCAPED_SLASHES );
+		header( 'Access-Control-Allow-Methods: GET, OPTIONS' );
+		// MCP clients send their protocol version with discovery requests too.
+		header( 'Access-Control-Allow-Headers: MCP-Protocol-Version, Content-Type' );
+		echo wp_json_encode( $document, JSON_UNESCAPED_SLASHES );
 		exit;
+	}
+
+	/** Whether a REST request is for one of Site Agent's routes. */
+	private static function own_route( $request ): bool {
+		return $request instanceof \WP_REST_Request && 0 === strpos( $request->get_route(), '/site-agent/v1/' );
+	}
+
+	/**
+	 * Request headers browsers may send to Site Agent's routes: the MCP transport's session and protocol headers.
+	 *
+	 * @param string[] $headers Allowed headers.
+	 * @param mixed    $request REST request.
+	 * @return string[]
+	 */
+	public static function cors_allowed( $headers, $request = null ): array {
+		$headers = (array) $headers;
+		return self::own_route( $request ) ? array_values( array_unique( array_merge( $headers, array( 'MCP-Protocol-Version', 'Mcp-Session-Id', 'Last-Event-ID' ) ) ) ) : $headers;
+	}
+
+	/**
+	 * Response headers browsers may read from Site Agent's routes: the OAuth challenge and the MCP session.
+	 *
+	 * @param string[] $headers Exposed headers.
+	 * @param mixed    $request REST request.
+	 * @return string[]
+	 */
+	public static function cors_exposed( $headers, $request = null ): array {
+		$headers = (array) $headers;
+		return self::own_route( $request ) ? array_values( array_unique( array_merge( $headers, array( 'WWW-Authenticate', 'Mcp-Session-Id', 'MCP-Protocol-Version' ) ) ) ) : $headers;
+	}
+
+	/**
+	 * Keep WordPress from reading a client's Basic credentials as an Application Password login,
+	 * which would reject the token or revocation request before Site Agent sees it.
+	 *
+	 * @param mixed $is_api_request Whether this request may use Application Passwords.
+	 * @return mixed
+	 */
+	public static function application_password_request( $is_api_request ) {
+		global $wp;
+		$route = isset( $wp->query_vars['rest_route'] ) && is_string( $wp->query_vars['rest_route'] ) ? $wp->query_vars['rest_route'] : '';
+		return preg_match( '#^/site-agent/v1/oauth/(token|revoke)/?$#D', $route ) ? false : $is_api_request;
 	}
 
 	/**
@@ -355,10 +521,13 @@ final class OAuth {
 		return (bool) preg_match( '/^[a-z][a-z0-9+.-]*$/', $scheme ) && ! in_array( $scheme, array( 'javascript', 'data', 'vbscript', 'file', 'about', 'blob', 'ftp', 'ws', 'wss' ), true );
 	}
 
-	/** RFC 7591 dynamic client registration for public clients. */
+	/** RFC 7591 dynamic client registration for public clients and confidential clients with a secret. */
 	public static function register_client( \WP_REST_Request $request ): \WP_REST_Response {
 		if ( ! self::enabled() ) {
 			return self::error( 'not_found', 'OAuth is not enabled on this site.', 404 );
+		}
+		if ( ! self::secure() ) {
+			return self::error( 'invalid_request', 'Clients register only over HTTPS.' );
 		}
 		$body      = $request->get_json_params();
 		$body      = is_array( $body ) ? $body : $request->get_body_params();
@@ -371,9 +540,10 @@ final class OAuth {
 				return self::error( 'invalid_redirect_uri', 'Redirect URIs must use HTTPS, an HTTP loopback address, or a private-use scheme, without a fragment.' );
 			}
 		}
-		$method = (string) ( $body['token_endpoint_auth_method'] ?? 'none' );
-		if ( 'none' !== $method ) {
-			return self::error( 'invalid_client_metadata', 'Only public clients with token_endpoint_auth_method "none" and PKCE are supported.' );
+		// RFC 7591 defaults an omitted method to client_secret_basic, but MCP clients that omit it are public.
+		$method = $body['token_endpoint_auth_method'] ?? 'none';
+		if ( ! in_array( $method, self::AUTH_METHODS, true ) ) {
+			return self::error( 'invalid_client_metadata', 'Supported token_endpoint_auth_method values are none, client_secret_post and client_secret_basic. Every client uses PKCE.' );
 		}
 		foreach ( (array) ( $body['grant_types'] ?? array( 'authorization_code' ) ) as $grant_type ) {
 			if ( ! in_array( $grant_type, array( 'authorization_code', 'refresh_token' ), true ) ) {
@@ -395,22 +565,32 @@ final class OAuth {
 			'redirect_uris' => array_values( array_map( 'strval', $redirects ) ),
 			'created'       => time(),
 			'used'          => 0,
+			'auth_method'   => $method,
 		);
+		// A confidential client's secret is shown once; only its keyed hash is stored.
+		$secret = 'none' === $method ? '' : self::random();
+		if ( '' !== $secret ) {
+			$client['secret_hash'] = self::hash( $secret );
+		}
 		if ( ! add_option( self::CLIENTS . $client_id, $client, '', false ) ) {
 			return self::error( 'temporarily_unavailable', 'The client could not be registered. Try again.', 503 );
 		}
-		return self::json(
-			array(
-				'client_id'                  => $client_id,
-				'client_id_issued_at'        => $client['created'],
-				'client_name'                => $client['client_name'],
-				'redirect_uris'              => $client['redirect_uris'],
-				'token_endpoint_auth_method' => 'none',
-				'grant_types'                => array( 'authorization_code', 'refresh_token' ),
-				'response_types'             => array( 'code' ),
-			),
-			201
+		$registered = array(
+			'client_id'                  => $client_id,
+			'client_id_issued_at'        => $client['created'],
+			'client_name'                => $client['client_name'],
+			'redirect_uris'              => $client['redirect_uris'],
+			'token_endpoint_auth_method' => $method,
+			'grant_types'                => array( 'authorization_code', 'refresh_token' ),
+			'response_types'             => array( 'code' ),
 		);
+		if ( '' !== $secret ) {
+			$registered += array(
+				'client_secret'            => $secret,
+				'client_secret_expires_at' => 0,
+			);
+		}
+		return self::json( $registered, 201 );
 	}
 
 	/**
@@ -642,13 +822,11 @@ final class OAuth {
 			'<strong>' . esc_html( $request['client']['client_name'] ) . '</strong>',
 			'<strong>' . esc_html( get_bloginfo( 'name' ) ) . '</strong>'
 		) . '</p>';
-		$body .= '<p class="sa-muted">' . esc_html(
-			sprintf(
-				/* translators: %s: redirect address host or scheme. */
-				__( 'After you decide, you return to %s. Only approve applications you started connecting yourself.', 'site-agent' ),
-				'' !== $host ? $host : (string) wp_parse_url( $request['redirect_uri'], PHP_URL_SCHEME ) . ':'
-			)
-		) . '</p>';
+		$body .= '<p class="sa-warning">' . sprintf(
+			/* translators: %s: redirect address host or scheme. */
+			esc_html__( 'Approving sends access to %s.', 'site-agent' ),
+			'<strong>' . esc_html( '' !== $host ? $host : (string) wp_parse_url( $request['redirect_uri'], PHP_URL_SCHEME ) . ':' ) . '</strong>'
+		) . ' ' . esc_html__( 'The application chose its own name when it registered, so anyone can call an application "Claude". Approve only a connection you started yourself in an app you trust, and check that this address belongs to that app.', 'site-agent' ) . '</p>';
 		$body   .= '<form method="post">' . wp_nonce_field( $nonce_action, '_wpnonce', true, false );
 		$body   .= '<fieldset><legend>' . esc_html__( 'It can always read site details and content. Allow it to also:', 'site-agent' ) . '</legend>';
 		$offered = self::offered_groups();
@@ -668,7 +846,7 @@ final class OAuth {
 		status_header( 200 );
 		header( 'Content-Type: text/html; charset=utf-8' );
 		echo '<!doctype html><html lang="' . esc_attr( get_bloginfo( 'language' ) ) . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>' . esc_html( $title ) . '</title>';
-		echo '<style>body{margin:0;background:#f0f0f1;color:#1d2327;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}main{max-width:460px;margin:8vh auto;padding:28px;background:#fff;border:1px solid #dcdcde;border-radius:8px}h1{font-size:21px;margin:0 0 14px}fieldset{border:0;padding:0;margin:18px 0}legend{font-weight:600;margin-bottom:8px}label{display:flex;gap:8px;align-items:flex-start;margin:8px 0}input{margin-top:4px}.sa-muted{color:#50575e;font-size:13px}.sa-actions{display:flex;gap:10px;margin-top:20px}button{font:inherit;padding:9px 18px;border-radius:4px;border:1px solid #2271b1;background:#fff;color:#2271b1;cursor:pointer}button.sa-primary{background:#2271b1;color:#fff}@media(max-width:520px){main{margin:0;border:0;border-radius:0;min-height:100vh}}</style>';
+		echo '<style>body{margin:0;background:#f0f0f1;color:#1d2327;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}main{max-width:460px;margin:8vh auto;padding:28px;background:#fff;border:1px solid #dcdcde;border-radius:8px}h1{font-size:21px;margin:0 0 14px}fieldset{border:0;padding:0;margin:18px 0}legend{font-weight:600;margin-bottom:8px}label{display:flex;gap:8px;align-items:flex-start;margin:8px 0}input{margin-top:4px}.sa-muted{color:#50575e;font-size:13px}.sa-warning{background:#fcf9e8;border-left:4px solid #dba617;padding:10px 12px;font-size:13px}.sa-actions{display:flex;gap:10px;margin-top:20px}button{font:inherit;padding:9px 18px;border-radius:4px;border:1px solid #2271b1;background:#fff;color:#2271b1;cursor:pointer}button.sa-primary{background:#2271b1;color:#fff}@media(max-width:520px){main{margin:0;border:0;border-radius:0;min-height:100vh}}</style>';
 		echo '</head><body><main><h1>' . esc_html( $title ) . '</h1>' . $body . '</main></body></html>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Body is assembled from escaped parts above.
 		exit;
 	}
@@ -861,13 +1039,90 @@ final class OAuth {
 		return array( (int) $match[1], $match[2] );
 	}
 
+	/**
+	 * Authenticate the client at the token or revocation endpoint (RFC 6749 section 2.3). A
+	 * confidential client must present its secret, by HTTP Basic or in the body; a public client
+	 * presents none. Returns the client ID, which may be empty or unknown for later checks to
+	 * reject, or an invalid_client response.
+	 *
+	 * @return string|\WP_REST_Response
+	 */
+	private static function authenticate_client( \WP_REST_Request $request ) {
+		$basic = self::basic_credentials( $request );
+		if ( null !== $basic && ! preg_match( '/^sa-[a-f0-9]{32}$/D', $basic[0] ) ) {
+			// Server-level Basic authentication in front of WordPress, not a Site Agent client.
+			$basic = null;
+		}
+		$params = $request->get_params();
+		$id     = is_string( $params['client_id'] ?? null ) ? $params['client_id'] : '';
+		// A secret only from the request body: one in the URL ends up in access logs (RFC 6749 2.3.1).
+		$json   = $request->get_json_params();
+		$posted = array_merge( is_array( $json ) ? $json : array(), $request->get_body_params() );
+		$secret = is_string( $posted['client_secret'] ?? null ) && '' !== $posted['client_secret'] ? $posted['client_secret'] : null;
+		if ( null !== $basic ) {
+			if ( ( '' !== $id && $id !== $basic[0] ) || null !== $secret ) {
+				return self::invalid_client( true );
+			}
+			$id     = $basic[0];
+			$secret = '' !== $basic[1] ? $basic[1] : null;
+		}
+		$client = '' !== $id ? self::client( $id ) : null;
+		if ( ! $client ) {
+			return null === $basic && null === $secret ? $id : self::invalid_client( null !== $basic );
+		}
+		$expected = (string) ( $client['secret_hash'] ?? '' );
+		if ( '' === $expected ? null !== $secret : ( null === $secret || ! hash_equals( $expected, self::hash( $secret ) ) ) ) {
+			return self::invalid_client( null !== $basic );
+		}
+		return $id;
+	}
+
+	/**
+	 * Client ID and secret from an HTTP Basic Authorization header, form-decoded, or null.
+	 *
+	 * @return array{0: string, 1: string}|null
+	 */
+	private static function basic_credentials( \WP_REST_Request $request ): ?array {
+		$header = (string) $request->get_header( 'authorization' );
+		if ( '' === $header && isset( $_SERVER['PHP_AUTH_USER'] ) && is_string( $_SERVER['PHP_AUTH_USER'] ) ) {
+			// mod_php decodes Basic credentials itself and drops the header.
+			$pass = isset( $_SERVER['PHP_AUTH_PW'] ) && is_string( $_SERVER['PHP_AUTH_PW'] ) ? $_SERVER['PHP_AUTH_PW'] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Compared as a secret hash only.
+			return array( urldecode( wp_unslash( $_SERVER['PHP_AUTH_USER'] ) ), urldecode( wp_unslash( $pass ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Client ID is validated against a fixed pattern.
+		}
+		if ( 0 !== stripos( $header, 'Basic ' ) ) {
+			return null;
+		}
+		$decoded = base64_decode( trim( substr( $header, 6 ) ), true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- RFC 7617 Basic credentials.
+		if ( false === $decoded || false === strpos( $decoded, ':' ) ) {
+			return array( '', '' );
+		}
+		list( $id, $secret ) = explode( ':', $decoded, 2 );
+		return array( urldecode( $id ), urldecode( $secret ) );
+	}
+
+	private static function invalid_client( bool $basic ): \WP_REST_Response {
+		$response = self::error( 'invalid_client', 'Client authentication failed.', 401 );
+		if ( $basic ) {
+			$response->header( 'WWW-Authenticate', 'Basic realm="site-agent"' );
+		}
+		return $response;
+	}
+
 	/** RFC 6749 token endpoint: authorization_code with PKCE, and rotating refresh_token. */
 	public static function token( \WP_REST_Request $request ): \WP_REST_Response {
 		if ( ! self::enabled() ) {
 			return self::error( 'not_found', 'OAuth is not enabled on this site.', 404 );
 		}
-		$params = $request->get_params();
-		$type   = (string) ( $params['grant_type'] ?? '' );
+		if ( ! self::secure() ) {
+			return self::error( 'invalid_request', 'Tokens are issued only over HTTPS.' );
+		}
+		$client = self::authenticate_client( $request );
+		if ( $client instanceof \WP_REST_Response ) {
+			return $client;
+		}
+		$params              = $request->get_params();
+		$params['client_id'] = $client;
+		$type                = (string) ( $params['grant_type'] ?? '' );
 		if ( 'authorization_code' === $type ) {
 			return self::exchange_code( $params );
 		}
@@ -991,12 +1246,20 @@ final class OAuth {
 
 	/** RFC 7009 revocation. Unknown tokens still answer 200. */
 	public static function revoke( \WP_REST_Request $request ): \WP_REST_Response {
+		if ( ! self::secure() ) {
+			return self::error( 'invalid_request', 'Revocation is accepted only over HTTPS.' );
+		}
+		$client = self::authenticate_client( $request );
+		if ( $client instanceof \WP_REST_Response ) {
+			return $client;
+		}
 		$token = (string) $request->get_param( 'token' );
 		$where = self::locate( $token, 'sar' ) ?? self::locate( $token, 'sa' );
 		if ( $where ) {
 			$grant = self::grant_record( $where[0], $where[1] );
 			$hash  = self::hash( $token );
-			if ( $grant && empty( $grant['revoked'] ) && ( hash_equals( (string) $grant['access_hash'], $hash ) || hash_equals( (string) $grant['refresh_hash'], $hash ) || self::refresh_replayed( $grant, $token ) ) && ! self::revoke_grant( $where[0], $where[1] ) ) {
+			// A client that identifies itself can revoke only its own tokens (RFC 7009).
+			if ( $grant && ( '' === $client || $client === $grant['client_id'] ) && empty( $grant['revoked'] ) && ( hash_equals( (string) $grant['access_hash'], $hash ) || hash_equals( (string) $grant['refresh_hash'], $hash ) || self::refresh_replayed( $grant, $token ) ) && ! self::revoke_grant( $where[0], $where[1] ) ) {
 				return self::error( 'temporarily_unavailable', 'The connection changed. Try again.', 503 );
 			}
 		}

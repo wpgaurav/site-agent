@@ -3,7 +3,7 @@ Contributors: wpgaurav
 Tags: mcp, developer-tools, ai, automation
 Requires at least: 6.9
 Requires PHP: 8.0
-Stable tag: 1.2.4
+Stable tag: 1.2.5
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,6 +63,19 @@ Disable Site Agent or revoke its Application Password. An emergency SITE_AGENT_D
 Get the free checkout license from https://gauravtiwari.org/product/site-agent/ and activate it under Tools > Site Agent. New versions show under Dashboard > Updates and on the Plugins screen with or without a license; installing one needs the license. FluentCart supplies automatic updates through protected HTTPS packages. The Update URI protects against unrelated WordPress.org slug matches. Manual release ZIP updates remain available. Licensing never disables the developer tools.
 
 == Changelog ==
+
+= 1.2.5 =
+* Added: "Stop Rank Math's MCP sign-in server" under Tools > Access. Rank Math (and WP Rocket) include an MCP sign-in server, on by default, that answers the site's root /.well-known OAuth addresses with its own details. AI apps that look there first, such as Antigravity, found that server instead of Site Agent's and failed to connect. The switch turns it off and rebuilds the site's rewrite rules; Rank Math tools on Site Agent keep working. Diagnostics warns while that server is answering.
+* Added: When no other plugin answers the site-root /.well-known/oauth-protected-resource address, Site Agent answers it, with no redirect.
+* Added: OAuth clients can register as confidential clients with client_secret_post or client_secret_basic, as cloud-hosted MCP apps often do. They get a secret once, Site Agent stores only a keyed hash, and every client still needs PKCE. Registration ignores optional fields it does not use.
+* Changed: An unauthenticated MCP request now points clients to the standard /.well-known/oauth-protected-resource/... address, with realm and scope, wherever WordPress answers at the host root. The REST address keeps working.
+* Fixed: Browser-based MCP clients can send MCP-Protocol-Version and Mcp-Session-Id to Site Agent's routes and read WWW-Authenticate and Mcp-Session-Id from them.
+* Security: A connection that may not run code (no source editing, PHP or WP-CLI within its OAuth grant or password limits) no longer saves raw scripts or uploads HTML and JavaScript. WordPress's content filter and file type list apply, so content tools can no longer be used to get around the code switches.
+* Security: Core Forms tools restore a [stored] secret only when the action's type and destinations (URLs, hosts, recipients, lists) are unchanged, so a stored secret can never be sent to a new address. Everything under a credential key is now hidden, along with passwords, signing keys and bearer values.
+* Security: WP-CLI's home directory and the file tools' lock live in a private directory only the site's server user can use, never the shared temp directory, where another account on the server could plant WP-CLI configuration or packages.
+* Security: Update downloads come only from gauravtiwari.org or the store's own R2 bucket on its Cloudflare account, and every redirect is checked against those hosts instead of followed anywhere.
+* Security: FluentCRM, FluentCart, FluentCommunity and FluentPlayer tools are served only while that plugin's own MCP switch is on.
+* Security: The OAuth consent screen says that an application chooses its own name and shows where approval sends access. Registration, token and revocation requests need HTTPS, and a client secret is accepted only in the request body.
 
 = 1.2.4 =
 * Changed: New Site Agent versions now show under Dashboard > Updates and on the Plugins screen even without an update license, with a link to activate one. Installing the update still needs the license: without it, the update stops with "Activate your Site Agent license to update" instead of WordPress's "Update package not available", and it is never queued as an automatic update. The version check without a license sends only the product ID and installed version.

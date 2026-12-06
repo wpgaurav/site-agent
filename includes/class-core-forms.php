@@ -22,7 +22,12 @@ final class Core_Forms {
 	/** Shown in place of a stored secret. Sent back unchanged, it keeps that secret. */
 	const STORED = '[stored]';
 	/** Setting keys whose values are credentials. */
-	const SECRET = '/(secret|token|password|passwd|api_?key|private_?key|access_?key|auth_header_value|license_?key|app_?secret)/i';
+	const SECRET = '/(secret|token|password|passwd|passphrase|(^|_)pass$|api_?key|private_?key|access_?key|signing_?key|auth_header_value|license_?key|app_?secret|credential|bearer)/i';
+	/**
+	 * Setting keys that say where an action sends its data. A stored secret is only restored for
+	 * an action whose type and destinations are unchanged, so it can never be sent somewhere new.
+	 */
+	const DESTINATION = '/(url|uri|endpoint|host|server|domain|webhook|channel|recipient|audience|account|region|bucket|^(to|cc|bcc|from|email|list|list_?id|phone|number)$)/i';
 	/** Layouts Core Forms' multi-step renderer draws. */
 	const STEPPED = array( 'multi-step', 'conversational' );
 
@@ -95,14 +100,73 @@ final class Core_Forms {
 	 * @param mixed $value Settings.
 	 * @return mixed
 	 */
-	public static function redact( $value, string $key = '' ) {
+	public static function redact( $value, string $key = '', bool $secret = false ) {
+		$secret = $secret || ( '' !== $key && preg_match( self::SECRET, $key ) );
 		if ( is_array( $value ) ) {
 			foreach ( $value as $child => $item ) {
-				$value[ $child ] = self::redact( $item, is_string( $child ) ? $child : $key );
+				// Everything under a credential key is credential, whatever its own key.
+				$value[ $child ] = self::redact( $item, is_string( $child ) ? $child : $key, $secret );
 			}
 			return $value;
 		}
-		return '' !== $key && preg_match( self::SECRET, $key ) && is_string( $value ) && '' !== $value ? self::STORED : $value;
+		return $secret && is_scalar( $value ) && '' !== (string) $value && ! is_bool( $value ) ? self::STORED : $value;
+	}
+
+	/**
+	 * Put stored secrets back into an action, but only while its type and every destination are
+	 * those of the saved action: a [stored] secret never follows an action to a new address.
+	 *
+	 * @param mixed $incoming Action settings from the client.
+	 * @param mixed $original The saved action with the same identity, or null.
+	 * @return mixed|\WP_Error
+	 */
+	public static function restore_secrets( $incoming, $original ) {
+		if ( self::carries_stored( $incoming ) && is_array( $incoming ) && is_array( $original ) ) {
+			if ( ( $incoming['type'] ?? null ) !== ( $original['type'] ?? null ) || self::destination_changed( $incoming, $original ) ) {
+				return new \WP_Error( 'site_agent_secret_destination', __( 'This action keeps a [stored] secret but changes its type or where it sends data. Send the real secret value with the new destination, or keep the destination unchanged.', 'site-agent' ) );
+			}
+		}
+		return self::unredact( $incoming, $original );
+	}
+
+	/**
+	 * Whether a value carries STORED anywhere.
+	 *
+	 * @param mixed $value Settings.
+	 */
+	private static function carries_stored( $value ): bool {
+		if ( is_array( $value ) ) {
+			foreach ( $value as $item ) {
+				if ( self::carries_stored( $item ) ) {
+					return true;
+				}
+			}
+			return false;
+		}
+		return self::STORED === $value;
+	}
+
+	/**
+	 * Whether an incoming destination setting differs from the saved one, at any depth.
+	 *
+	 * @param array<mixed> $incoming Incoming settings.
+	 * @param mixed        $original Saved settings.
+	 */
+	private static function destination_changed( array $incoming, $original ): bool {
+		$original = is_array( $original ) ? $original : array();
+		foreach ( $incoming as $key => $value ) {
+			$saved = $original[ $key ] ?? null;
+			if ( is_array( $value ) ) {
+				if ( self::destination_changed( $value, $saved ) ) {
+					return true;
+				}
+				continue;
+			}
+			if ( is_string( $key ) && preg_match( self::DESTINATION, $key ) && ! preg_match( self::SECRET, $key ) && self::STORED !== $value && (string) $value !== ( is_scalar( $saved ) ? (string) $saved : '' ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -573,7 +637,7 @@ final class Core_Forms {
 				);
 			}
 			$identity = isset( $action['_cf_action_id'] ) && is_scalar( $action['_cf_action_id'] ) ? (string) $action['_cf_action_id'] : '';
-			$action   = self::unredact( $action, $by_id[ $identity ] ?? null );
+			$action   = self::restore_secrets( $action, $by_id[ $identity ] ?? null );
 			if ( is_wp_error( $action ) ) {
 				return $action;
 			}
@@ -616,7 +680,7 @@ final class Core_Forms {
 					$original = $candidate;
 				}
 			}
-			$action = self::unredact( $action, $original );
+			$action = self::restore_secrets( $action, $original );
 			if ( is_wp_error( $action ) ) {
 				return $action;
 			}

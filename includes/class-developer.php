@@ -275,7 +275,9 @@ final class Developer {
 		);
 		$env['PATH'] = implode( PATH_SEPARATOR, array_values( array_unique( $paths ) ) );
 		if ( empty( $env['HOME'] ) ) {
-			$env['HOME'] = untrailingslashit( get_temp_dir() );
+			// Never the shared temp directory: WP-CLI loads config.yml and packages from $HOME/.wp-cli.
+			$private     = Process::private_dir();
+			$env['HOME'] = '' !== $private ? $private : '/nonexistent-site-agent-home';
 		}
 		return $env;
 	}

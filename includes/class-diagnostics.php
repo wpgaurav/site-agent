@@ -39,6 +39,17 @@ final class Diagnostics {
 
 		$checks[] = self::https();
 
+		if ( OAuth::foreign_server_present() && ! empty( $config['oauth'] ) ) {
+			$off      = ! empty( $config['rank_math_mcp_off'] );
+			$checks[] = self::row(
+				__( 'OAuth discovery', 'site-agent' ),
+				$off ? 'ok' : 'warning',
+				$off
+					? __( 'Rank Math\'s MCP sign-in server is off, so the site-root OAuth discovery addresses lead to Site Agent.', 'site-agent' )
+					: __( 'Rank Math\'s MCP sign-in server answers this site\'s root OAuth discovery addresses. Claude and ChatGPT still connect, but apps that look there first, such as Antigravity, may fail. Turn on "Stop Rank Math\'s MCP sign-in server" on the Tools tab.', 'site-agent' )
+			);
+		}
+
 		$user = wp_get_current_user();
 		if ( ! wp_is_application_passwords_available() ) {
 			$checks[] = self::row( __( 'Application Passwords', 'site-agent' ), 'error', __( 'Application Passwords are turned off on this site, often by a security plugin. Header and URL authentication both need them.', 'site-agent' ) );

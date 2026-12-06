@@ -10,7 +10,7 @@ Site Agent is free and open source. The complete release ZIP and a free automati
 
 ## Companion Package
 
-The current source builds `site-agent-companion-1.2.4.zip` from `companion/site-agent/`. It supplies the approved icon, a credential-free MCP connection and a WordPress workflow skill for compatible ChatGPT/Codex hosts. The skill covers site inspection, raw-content audits, draft preparation, hash-checked edits and enabled developer tools.
+The current source builds `site-agent-companion-1.2.5.zip` from `companion/site-agent/`. It supplies the approved icon, a credential-free MCP connection and a WordPress workflow skill for compatible ChatGPT/Codex hosts. The skill covers site inspection, raw-content audits, draft preparation, hash-checked edits and enabled developer tools.
 
 Since 1.2.0 the companion also ships inside the plugin. Under Tools → Site Agent → Overview, an administrator downloads a copy for their own site: `Companion` packages `companion/site-agent/` on request and replaces the source endpoint (`https://gauravtiwari.org/wp-json/site-agent/v1/mcp`) with the site's own in every JSON and Markdown file. The download is nonce-checked and administrator-only, and like the release asset it contains no credentials.
 
@@ -187,9 +187,11 @@ Background WP-CLI jobs, an AI chat UI and a recoverable PHP sandbox are outside 
 
 Version 0.4.0 added OAuth 2.1 following the MCP authorization specification, and from 0.4.1 **OAuth connections** are on by default whenever Site Agent is enabled (a site that turned them off keeps that choice). It is the recommended way to connect: add the endpoint to an OAuth-capable client with no credentials. Application Passwords keep working, but Tools → Site Agent warns about them, and `site-context` returns a `connection` warning that agents pass on whenever a call uses one.
 
-- An unauthenticated MCP request answers 401 with `WWW-Authenticate: Bearer resource_metadata="…/wp-json/site-agent/v1/oauth/protected-resource"`.
-- Protected resource metadata (RFC 9728) and authorization server metadata (RFC 8414) are served through REST and at the path-inserted well-known URLs, `/.well-known/oauth-protected-resource/wp-json/site-agent/v1/mcp` and `/.well-known/oauth-authorization-server/wp-json/site-agent/v1/oauth`, plus the OpenID Connect forms, including `/wp-json/site-agent/v1/oauth/.well-known/openid-configuration`. The issuer is `…/wp-json/site-agent/v1/oauth`, so Site Agent never takes over the site-root discovery documents that another plugin's OAuth server may serve (Rank Math's MCP server does).
-- Clients register through RFC 7591 dynamic client registration as public clients. Redirect URIs must use HTTPS, an HTTP loopback address, or a private-use scheme.
+- An unauthenticated MCP request answers 401 with `WWW-Authenticate: Bearer realm="site-agent", resource_metadata="https://example.com/.well-known/oauth-protected-resource/wp-json/site-agent/v1/mcp", scope="site-agent"`. Without pretty permalinks, or on a site below the host root, `resource_metadata` names the REST copy at `…/wp-json/site-agent/v1/oauth/protected-resource` instead, which keeps working everywhere.
+- Protected resource metadata (RFC 9728) and authorization server metadata (RFC 8414) are served through REST and at the path-inserted well-known URLs, `/.well-known/oauth-protected-resource/wp-json/site-agent/v1/mcp` and `/.well-known/oauth-authorization-server/wp-json/site-agent/v1/oauth`, plus the OpenID Connect forms, including `/wp-json/site-agent/v1/oauth/.well-known/openid-configuration`. The issuer is `…/wp-json/site-agent/v1/oauth`, so Site Agent never takes over the site-root discovery documents that another plugin's OAuth server may serve (Rank Math's MCP server does). Site Agent answers the root `/.well-known/oauth-protected-resource`, which MCP clients try last, only when no other plugin's route claimed it; it never answers the root `/.well-known/oauth-authorization-server`.
+- Rank Math (and WP Rocket) bundle wp-media's MCP OAuth server, on by default, which answers the site-root `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server` addresses (after a trailing-slash redirect) for its own server. Tools > Access > "Stop Rank Math's MCP sign-in server" turns it off through the library's `wpmedia_mcp_oauth_server_enabled` filter and rebuilds rewrite rules when the choice changes, and again on deactivation. Diagnostics warns while that server answers. Rank Math tools on Site Agent do not use it.
+- The MCP and OAuth routes let browsers send `MCP-Protocol-Version`, `Mcp-Session-Id` and `Last-Event-ID`, and read `WWW-Authenticate`, `Mcp-Session-Id` and `MCP-Protocol-Version`.
+- Clients register through RFC 7591 dynamic client registration as public clients (`token_endpoint_auth_method` `none`, the default when omitted) or as confidential clients (`client_secret_post` or `client_secret_basic`), which receive a `client_secret` once and must present it at the token and revocation endpoints. Only a keyed hash of the secret is stored, and every client still needs PKCE. Unknown optional metadata is ignored. Redirect URIs must use HTTPS, an HTTP loopback address, or a private-use scheme.
 - The authorization endpoint is a consent screen in wp-admin. An administrator signs in, sees the client and its return address, picks which enabled tool groups it may use, and allows or denies it. PKCE with S256 is required, codes are single-use and last ten minutes, and the response carries `iss` (RFC 9207).
 - Access tokens last one hour and refresh tokens rotate, ending after 30 days without use. Only HMAC hashes are stored, in the approving user's meta. Tokens authenticate only the MCP route. Reusing a rotated refresh token ends the connection. Tokens stop working when OAuth is turned off, Site Agent is disabled, or the approving account loses administrator rights.
 - Approved groups narrow access like per-password limits; Site Agent's switches and wp-config.php constants still apply. Audit history shows `via: oauth` and the client name.
@@ -212,6 +214,11 @@ Names use lowercase letters, numbers and hyphens, and cannot replace the bundled
 
 All access starts disabled. Developer tools run with server privileges, so use trusted clients and backups on development or staging sites. Read [SECURITY.md](SECURITY.md) for permission checks, emergency revocation, update trust and private vulnerability reporting.
 
+- A connection that may not run code (no source editing, PHP or WP-CLI group that is on and within its OAuth grant or password limits) loses `unfiltered_html` and `unfiltered_upload` for the request, so content and media tools go through WordPress's content filter and file type list.
+- Core Forms tools restore a `[stored]` secret only for an action whose type and destination settings are unchanged.
+- WP-CLI's `HOME` (when PHP gives none) and the file tools' lock use a salt-named directory under the temp directory that only the server user can use; it is checked for ownership and mode 0700.
+- Update downloads refuse any hop, including redirects, outside the update hosts.
+
 ## Development
 
 ```sh
@@ -224,7 +231,7 @@ python3 bin/sync-skills.py
 bash bin/build.sh
 ```
 
-Tests refuse to load an installation without a `.site-agent-test-install` marker. Never place that marker on a real site. HTTP smoke tests also verify that the authenticated server reports the same fixture path and marker hash before any mutation. Integration tests modify disposable options, users, posts, and fixture files. The build uses a runtime allowlist and excludes tests, development dependencies, Composer metadata, docs, and screenshots. Both package builders validate temporary ZIPs and checksums before replacing existing artifacts and restore the previous pair if publication fails. Ship `dist/site-agent-1.2.4.zip`, not a GitHub source archive.
+Tests refuse to load an installation without a `.site-agent-test-install` marker. Never place that marker on a real site. HTTP smoke tests also verify that the authenticated server reports the same fixture path and marker hash before any mutation. Integration tests modify disposable options, users, posts, and fixture files. The build uses a runtime allowlist and excludes tests, development dependencies, Composer metadata, docs, and screenshots. Both package builders validate temporary ZIPs and checksums before replacing existing artifacts and restore the previous pair if publication fails. Ship `dist/site-agent-1.2.5.zip`, not a GitHub source archive.
 
 ## License and Contributions
 

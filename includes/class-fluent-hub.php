@@ -77,7 +77,7 @@ final class Fluent_Hub {
 	}
 
 	/** Whether a Fluent plugin's own MCP switch is on. */
-	private static function product_enabled( string $slug ): bool {
+	public static function product_enabled( string $slug ): bool {
 		if ( 'fluent-crm' === $slug ) {
 			// FluentCRM's switch, which FluentHub reads directly too.
 			return function_exists( 'fluentcrm_get_option' ) && 'yes' === fluentcrm_get_option( 'mcp_enabled', 'yes' );
