@@ -48,7 +48,7 @@ final class LicensingTest extends TestCase {
 			'product_id'     => License::PRODUCT_ID,
 			'new_version'    => $version,
 			'license_status' => $status,
-			'package'        => 'https://gauravtiwari-org-fluentcart.' . str_repeat( 'a', 32 ) . '.r2.cloudflarestorage.com/site-agent-' . $version . '.zip?signature=test',
+			'package'        => 'https://' . Updater::PACKAGE_BUCKET_HOST . '/site-agent-' . $version . '.zip?signature=test',
 			'sections'       => array( 'changelog' => '<p>Update</p>' ),
 		);
 	}
@@ -107,7 +107,8 @@ final class LicensingTest extends TestCase {
 	}
 	public function test_only_expected_https_package_hosts_are_allowed(): void {
 		$this->assertTrue( Updater::package_allowed( 'https://gauravtiwari.org/download.zip' ) );
-		$this->assertTrue( Updater::package_allowed( 'https://gauravtiwari-org-fluentcart.' . str_repeat( 'a', 32 ) . '.r2.cloudflarestorage.com/plugin.zip?signature=test' ) );
+		$this->assertTrue( Updater::package_allowed( 'https://gauravtiwari-org-fluentcart.a6f90b6ea3dd1ee17fbca66a01108b5c.r2.cloudflarestorage.com/plugin.zip?signature=test' ) );
+		$this->assertFalse( Updater::package_allowed( 'https://gauravtiwari-org-fluentcart.' . str_repeat( 'a', 32 ) . '.r2.cloudflarestorage.com/plugin.zip?signature=test' ), 'The same bucket name on another Cloudflare account is refused.' );
 		foreach ( array( 'http://gauravtiwari.org/a', 'https://attacker.test/a', 'https://gauravtiwari.org.attacker.test/a', 'https://user@gauravtiwari.org/a', 'https://gauravtiwari.org:8443/a', 'https://gauravtiwari.org/a#fragment' ) as $url ) {
 			$this->assertFalse( Updater::package_allowed( $url ) );}
 	}

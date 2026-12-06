@@ -126,13 +126,17 @@ final class Updater {
 		return License::credentials() ? self::metadata() : self::release();
 	}
 
+	/** The R2 bucket FluentCart serves licensed packages from, on the store's Cloudflare account. */
+	const PACKAGE_BUCKET_HOST = 'gauravtiwari-org-fluentcart.a6f90b6ea3dd1ee17fbca66a01108b5c.r2.cloudflarestorage.com';
+
 	public static function package_allowed( string $url ): bool {
 		$parts = wp_parse_url( $url );
 		if ( ! $parts || 'https' !== ( $parts['scheme'] ?? '' ) || isset( $parts['user'] ) || isset( $parts['pass'] ) || isset( $parts['fragment'] ) || ( isset( $parts['port'] ) && 443 !== $parts['port'] ) ) {
 			return false;
 		}
 		$host = strtolower( $parts['host'] ?? '' );
-		return 'gauravtiwari.org' === $host || 1 === preg_match( '/^gauravtiwari-org-fluentcart\.[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/D', $host );
+		// The store's own bucket only: R2 bucket names are unique per account, so pin the account too.
+		return in_array( $host, array( 'gauravtiwari.org', self::PACKAGE_BUCKET_HOST ), true );
 	}
 
 	public static function metadata( bool $force = false ) {

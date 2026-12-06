@@ -73,7 +73,7 @@ Get the free checkout license from https://gauravtiwari.org/product/site-agent/ 
 * Security: A connection that may not run code (no source editing, PHP or WP-CLI within its OAuth grant or password limits) no longer saves raw scripts or uploads HTML and JavaScript. WordPress's content filter and file type list apply, so content tools can no longer be used to get around the code switches.
 * Security: Core Forms tools restore a [stored] secret only when the action's type and destinations (URLs, hosts, recipients, lists) are unchanged, so a stored secret can never be sent to a new address. Everything under a credential key is now hidden, along with passwords, signing keys and bearer values.
 * Security: WP-CLI's home directory and the file tools' lock live in a private directory only the site's server user can use, never the shared temp directory, where another account on the server could plant WP-CLI configuration or packages.
-* Security: Update downloads check every redirect against the update hosts instead of following redirects anywhere.
+* Security: Update downloads come only from gauravtiwari.org or the store's own R2 bucket on its Cloudflare account, and every redirect is checked against those hosts instead of followed anywhere.
 * Security: FluentCRM, FluentCart, FluentCommunity and FluentPlayer tools are served only while that plugin's own MCP switch is on.
 * Security: The OAuth consent screen says that an application chooses its own name and shows where approval sends access. Registration, token and revocation requests need HTTPS, and a client secret is accepted only in the request body.
 
