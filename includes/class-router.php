@@ -203,7 +203,8 @@ final class Router {
 			} catch ( \Throwable $exception ) {
 				$tools = array();
 			}
-		} else {
+		} elseif ( '' === $partner['server'] || Fluent_Hub::product_enabled( $partner['server'] ) ) {
+			// Not on Site Agent's adapter: its MCP-public abilities, only while its own MCP switch is on.
 			$server = null;
 			foreach ( wp_get_abilities() as $ability ) {
 				$meta = $ability->get_meta();
@@ -215,6 +216,8 @@ final class Router {
 					$tools[] = $tool;
 				}
 			}
+		} else {
+			$server = null;
 		}
 		$actions = array();
 		$aliases = array();

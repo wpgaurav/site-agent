@@ -214,6 +214,11 @@ Names use lowercase letters, numbers and hyphens, and cannot replace the bundled
 
 All access starts disabled. Developer tools run with server privileges, so use trusted clients and backups on development or staging sites. Read [SECURITY.md](SECURITY.md) for permission checks, emergency revocation, update trust and private vulnerability reporting.
 
+- A connection that may not run code (no source editing, PHP or WP-CLI group that is on and within its OAuth grant or password limits) loses `unfiltered_html` and `unfiltered_upload` for the request, so content and media tools go through WordPress's content filter and file type list.
+- Core Forms tools restore a `[stored]` secret only for an action whose type and destination settings are unchanged.
+- WP-CLI's `HOME` (when PHP gives none) and the file tools' lock use a salt-named directory under the temp directory that only the server user can use; it is checked for ownership and mode 0700.
+- Update downloads refuse any hop, including redirects, outside the update hosts.
+
 ## Development
 
 ```sh

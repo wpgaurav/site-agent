@@ -302,8 +302,48 @@ final class Updater {
 			return new \WP_Error( 'site_agent_update_unavailable', __( 'A licensed Site Agent update is not available. Check the update license and try again.', 'site-agent' ) );
 		}
 		require_once ABSPATH . 'wp-admin/includes/file.php';
-		$file = download_url( $data['package'], 120 );
+		$file = self::fetch_package( $data['package'] );
 		return is_wp_error( $file ) ? new \WP_Error( 'site_agent_update_download', __( 'The Site Agent update could not be downloaded. Try again.', 'site-agent' ) ) : $file;
+	}
+
+	/**
+	 * Download a package to a temporary file. Every hop, the first URL and each redirect, must be
+	 * an allowed package host: download_url() would follow redirects anywhere after the first.
+	 *
+	 * @return string|\WP_Error Temporary file path.
+	 */
+	public static function fetch_package( string $url ) {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		for ( $hop = 0; $hop < 3; ++$hop ) {
+			if ( ! self::package_allowed( $url ) ) {
+				return new \WP_Error( 'site_agent_update_host', __( 'The update package is not hosted where Site Agent updates come from.', 'site-agent' ) );
+			}
+			$file = wp_tempnam( 'site-agent-update.zip' );
+			if ( ! $file ) {
+				return new \WP_Error( 'site_agent_update_download', __( 'The Site Agent update could not be downloaded. Try again.', 'site-agent' ) );
+			}
+			$response = wp_safe_remote_get(
+				$url,
+				array(
+					'timeout'             => 120,
+					'redirection'         => 0,
+					'stream'              => true,
+					'filename'            => $file,
+					'limit_response_size' => 64 * MB_IN_BYTES,
+				)
+			);
+			$status   = is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
+			if ( 200 === $status ) {
+				return $file;
+			}
+			wp_delete_file( $file );
+			$location = is_wp_error( $response ) ? '' : (string) wp_remote_retrieve_header( $response, 'location' );
+			if ( ! in_array( $status, array( 301, 302, 303, 307, 308 ), true ) || '' === $location ) {
+				return new \WP_Error( 'site_agent_update_download', __( 'The Site Agent update could not be downloaded. Try again.', 'site-agent' ) );
+			}
+			$url = \WP_Http::make_absolute_url( $location, $url );
+		}
+		return new \WP_Error( 'site_agent_update_download', __( 'The Site Agent update could not be downloaded. Try again.', 'site-agent' ) );
 	}
 
 	public static function source( $source, string $remote, $upgrader, array $extra ) {

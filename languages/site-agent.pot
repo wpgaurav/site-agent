@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-06T16:29:25+00:00\n"
+"POT-Creation-Date: 2026-12-06T16:51:20+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: site-agent\n"
@@ -731,7 +731,7 @@ msgstr ""
 #: includes/class-core-support.php:99
 #: includes/class-core-tables.php:126
 #: includes/class-generatepress-ai.php:216
-#: includes/class-router.php:514
+#: includes/class-router.php:517
 msgid "This tool is disabled or you do not have permission to use it."
 msgstr ""
 
@@ -1361,7 +1361,7 @@ msgid "Unavailable"
 msgstr ""
 
 #: includes/class-admin.php:465
-#: includes/class-oauth.php:1300
+#: includes/class-oauth.php:1315
 msgid "Removed client"
 msgstr ""
 
@@ -2029,105 +2029,109 @@ msgstr ""
 msgid "This taxonomy is unavailable or inaccessible."
 msgstr ""
 
-#: includes/class-core-forms.php:79
-#: includes/class-core-forms.php:87
-#: includes/class-core-forms.php:89
+#: includes/class-core-forms.php:84
+#: includes/class-core-forms.php:92
+#: includes/class-core-forms.php:94
 msgid "No Core Forms form has this ID. Call core-forms-list-forms for IDs."
 msgstr ""
 
-#: includes/class-core-forms.php:82
+#: includes/class-core-forms.php:87
 msgid "You cannot manage this form."
 msgstr ""
 
-#: includes/class-core-forms.php:117
+#: includes/class-core-forms.php:126
+msgid "This action keeps a [stored] secret but changes its type or where it sends data. Send the real secret value with the new destination, or keep the destination unchanged."
+msgstr ""
+
+#: includes/class-core-forms.php:181
 msgid "A value is [stored] but this action has no stored value there. Send the real value, or keep the action unchanged with keep_index and keep_fingerprint."
 msgstr ""
 
-#: includes/class-core-forms.php:263
+#: includes/class-core-forms.php:327
 msgid "Every field needs a name."
 msgstr ""
 
 #. translators: %s: field name.
-#: includes/class-core-forms.php:267
+#: includes/class-core-forms.php:331
 #, php-format
 msgid "Two fields are named %s. Field names must be unique."
 msgstr ""
 
-#: includes/class-core-forms.php:280
+#: includes/class-core-forms.php:344
 msgid "Submit"
 msgstr ""
 
-#: includes/class-core-forms.php:306
+#: includes/class-core-forms.php:370
 msgid "Change actions with core-forms-save-actions, which keeps stored secrets and the action order."
 msgstr ""
 
-#: includes/class-core-forms.php:311
+#: includes/class-core-forms.php:375
 msgid "Field wrapper classes need Core Forms 5.2 or later. Save the form without field_wrapper_class."
 msgstr ""
 
-#: includes/class-core-forms.php:331
+#: includes/class-core-forms.php:395
 msgid "Send fields (the visual builder schema) or markup (code view), not both."
 msgstr ""
 
-#: includes/class-core-forms.php:346
+#: includes/class-core-forms.php:410
 msgid "A new form needs fields or markup."
 msgstr ""
 
-#: includes/class-core-forms.php:349
+#: includes/class-core-forms.php:413
 msgid "Untitled Form"
 msgstr ""
 
-#: includes/class-core-forms.php:371
+#: includes/class-core-forms.php:435
 msgid "Pass expected_fingerprint from core-forms-get-form to change an existing form."
 msgstr ""
 
-#: includes/class-core-forms.php:378
+#: includes/class-core-forms.php:442
 msgid "This form is built in the Block Editor: its fields are blocks. Change them as block markup through markup, or in the editor."
 msgstr ""
 
-#: includes/class-core-forms.php:432
+#: includes/class-core-forms.php:496
 msgid "Nothing to save. Pass fields, markup, title, slug, settings or messages."
 msgstr ""
 
 #. translators: 1: error message, 2: saved parts, 3: form ID.
-#: includes/class-core-forms.php:447
+#: includes/class-core-forms.php:511
 #, php-format
 msgid "%1$s Already saved: %2$s. Read form %3$d again before retrying the rest."
 msgstr ""
 
 #. translators: 1: message key, 2: known keys.
-#: includes/class-core-forms.php:467
+#: includes/class-core-forms.php:531
 #, php-format
 msgid "Core Forms has no %1$s message. Known messages: %2$s."
 msgstr ""
 
-#: includes/class-core-forms.php:509
+#: includes/class-core-forms.php:573
 msgid "WordPress could not move the form to the trash."
 msgstr ""
 
-#: includes/class-core-forms.php:518
+#: includes/class-core-forms.php:582
 msgid "The form is in the trash and its shortcode no longer renders. Its entries are kept. Restore it from the trash in WordPress."
 msgstr ""
 
-#: includes/class-core-forms.php:561
+#: includes/class-core-forms.php:625
 msgid "Each action needs a type from core-forms-overview, or keep_index and keep_fingerprint to keep a saved action."
 msgstr ""
 
 #. translators: 1: action type, 2: available types.
-#: includes/class-core-forms.php:569
+#: includes/class-core-forms.php:633
 #, php-format
 msgid "The %1$s action is not available on this site: its module or integration plugin is off (webhooks need the Webhooks module). Available: %2$s."
 msgstr ""
 
-#: includes/class-core-forms.php:608
+#: includes/class-core-forms.php:672
 msgid "This form has no action at that index. Read the form again."
 msgstr ""
 
-#: includes/class-core-forms.php:624
+#: includes/class-core-forms.php:688
 msgid "Pass index for a saved action, or action for unsaved settings."
 msgstr ""
 
-#: includes/class-core-forms.php:686
+#: includes/class-core-forms.php:750
 msgid "Pass status or spam."
 msgstr ""
 
@@ -2455,24 +2459,24 @@ msgid "The change caused a fatal error and could not be reverted automatically. 
 msgstr ""
 
 #: includes/class-files.php:450
-#: includes/class-files.php:455
-#: includes/class-files.php:459
-#: includes/class-files.php:464
-#: includes/class-files.php:522
+#: includes/class-files.php:457
+#: includes/class-files.php:461
+#: includes/class-files.php:466
+#: includes/class-files.php:524
 msgid "The file could not be locked."
 msgstr ""
 
-#: includes/class-files.php:506
-#: includes/class-files.php:525
-#: includes/class-files.php:529
+#: includes/class-files.php:508
+#: includes/class-files.php:527
+#: includes/class-files.php:531
 msgid "The file changed. Read it again before saving."
 msgstr ""
 
-#: includes/class-files.php:517
+#: includes/class-files.php:519
 msgid "The file could not be opened for writing."
 msgstr ""
 
-#: includes/class-files.php:537
+#: includes/class-files.php:539
 msgid "The write failed; restoration of the previous content was attempted."
 msgstr ""
 
@@ -2601,142 +2605,146 @@ msgstr ""
 msgid "The media item is unavailable or inaccessible."
 msgstr ""
 
-#: includes/class-oauth.php:556
+#: includes/class-oauth.php:564
 msgid "Unnamed MCP client"
 msgstr ""
 
-#: includes/class-oauth.php:604
-#: includes/class-oauth.php:1330
+#: includes/class-oauth.php:612
+#: includes/class-oauth.php:1345
 msgid "Site Agent requires site administration rights."
 msgstr ""
 
-#: includes/class-oauth.php:623
-#: includes/class-oauth.php:1337
+#: includes/class-oauth.php:631
+#: includes/class-oauth.php:1352
 msgid "The connection changed. Try again."
 msgstr ""
 
-#: includes/class-oauth.php:642
+#: includes/class-oauth.php:650
 msgid "This application is not registered with Site Agent. Connect it again from the application."
 msgstr ""
 
-#: includes/class-oauth.php:646
+#: includes/class-oauth.php:654
 msgid "The redirect address does not match the one this application registered."
 msgstr ""
 
-#: includes/class-oauth.php:709
-#: includes/class-oauth.php:835
+#: includes/class-oauth.php:717
+#: includes/class-oauth.php:841
 msgid "Connect to Site Agent"
 msgstr ""
 
-#: includes/class-oauth.php:725
+#: includes/class-oauth.php:733
 msgid "OAuth is off"
 msgstr ""
 
-#: includes/class-oauth.php:725
+#: includes/class-oauth.php:733
 msgid "Turn on Site Agent and OAuth connections in Tools > Site Agent, then connect again from your application."
 msgstr ""
 
-#: includes/class-oauth.php:739
+#: includes/class-oauth.php:747
 msgid "Cannot connect"
 msgstr ""
 
-#: includes/class-oauth.php:792
+#: includes/class-oauth.php:800
 msgid "Create drafts and edit posts, pages, terms and media"
 msgstr ""
 
-#: includes/class-oauth.php:793
+#: includes/class-oauth.php:801
 msgid "Read plugin and theme source files"
 msgstr ""
 
-#: includes/class-oauth.php:794
+#: includes/class-oauth.php:802
 msgid "Change plugin and theme source files"
 msgstr ""
 
-#: includes/class-oauth.php:795
+#: includes/class-oauth.php:803
 msgid "Run PHP with full server privileges"
 msgstr ""
 
-#: includes/class-oauth.php:796
+#: includes/class-oauth.php:804
 msgid "Run WP-CLI commands"
 msgstr ""
 
-#: includes/class-oauth.php:797
+#: includes/class-oauth.php:805
 msgid "Use Bricks Builder tools"
 msgstr ""
 
-#: includes/class-oauth.php:798
+#: includes/class-oauth.php:806
 msgid "Check Core Support tickets and feature requests, send team alerts and work the roadmap"
 msgstr ""
 
-#: includes/class-oauth.php:799
+#: includes/class-oauth.php:807
 msgid "Create and edit Core Forms forms and actions, test actions and read entries"
 msgstr ""
 
-#: includes/class-oauth.php:800
+#: includes/class-oauth.php:808
 msgid "Manage Core Commerce products, licenses, orders and client invoices"
 msgstr ""
 
-#: includes/class-oauth.php:801
+#: includes/class-oauth.php:809
 msgid "Create, edit, publish and manage Core Tables tables"
 msgstr ""
 
-#: includes/class-oauth.php:802
+#: includes/class-oauth.php:810
 msgid "Build and edit GeneratePress and GenerateBlocks layouts, styles, menus, forms and staged content changes"
 msgstr ""
 
-#: includes/class-oauth.php:803
+#: includes/class-oauth.php:811
 msgid "Use FluentCRM's own tools: contacts, lists, tags, campaigns and automations"
 msgstr ""
 
-#: includes/class-oauth.php:804
+#: includes/class-oauth.php:812
 msgid "Use FluentCart's own tools: orders, products, customers, subscriptions, refunds and reports"
 msgstr ""
 
-#: includes/class-oauth.php:805
+#: includes/class-oauth.php:813
 msgid "Use FluentCommunity's own tools: spaces, posts, comments, members and courses"
 msgstr ""
 
-#: includes/class-oauth.php:806
+#: includes/class-oauth.php:814
 msgid "Use FluentPlayer's own tools: media, playlists, presets and analytics"
 msgstr ""
 
-#: includes/class-oauth.php:807
+#: includes/class-oauth.php:815
 msgid "Use ACF's own tools: field groups, post types, taxonomies and their content"
 msgstr ""
 
-#: includes/class-oauth.php:808
+#: includes/class-oauth.php:816
 msgid "Use Rank Math's own tools: SEO audits, post SEO, schema, sitemaps, redirections and settings"
 msgstr ""
 
 #. translators: 1: application name, 2: site name.
-#: includes/class-oauth.php:813
+#: includes/class-oauth.php:821
 #, php-format
 msgid "%1$s wants to connect to %2$s through Site Agent as you."
 msgstr ""
 
 #. translators: %s: redirect address host or scheme.
-#: includes/class-oauth.php:820
+#: includes/class-oauth.php:827
 #, php-format
-msgid "After you decide, you return to %s. Only approve applications you started connecting yourself."
+msgid "Approving sends access to %s."
 msgstr ""
 
-#: includes/class-oauth.php:825
-msgid "It can always read site details and content. Allow it to also:"
+#: includes/class-oauth.php:829
+msgid "The application chose its own name when it registered, so anyone can call an application \"Claude\". Approve only a connection you started yourself in an app you trust, and check that this address belongs to that app."
 msgstr ""
 
 #: includes/class-oauth.php:831
+msgid "It can always read site details and content. Allow it to also:"
+msgstr ""
+
+#: includes/class-oauth.php:837
 msgid "No other tool groups are turned on in Tools > Site Agent."
 msgstr ""
 
-#: includes/class-oauth.php:833
+#: includes/class-oauth.php:839
 msgid "Access lasts until you revoke it in Tools > Site Agent, or for 30 days without use."
 msgstr ""
 
-#: includes/class-oauth.php:834
+#: includes/class-oauth.php:840
 msgid "Allow"
 msgstr ""
 
-#: includes/class-oauth.php:834
+#: includes/class-oauth.php:840
 msgid "Deny"
 msgstr ""
 
@@ -2783,17 +2791,24 @@ msgid "A licensed Site Agent update is not available. Check the update license a
 msgstr ""
 
 #: includes/class-updater.php:306
+#: includes/class-updater.php:323
+#: includes/class-updater.php:342
+#: includes/class-updater.php:346
 msgid "The Site Agent update could not be downloaded. Try again."
 msgstr ""
 
-#: includes/class-updater.php:316
+#: includes/class-updater.php:319
+msgid "The update package is not hosted where Site Agent updates come from."
+msgstr ""
+
+#: includes/class-updater.php:356
 msgid "The update does not contain a valid Site Agent plugin."
 msgstr ""
 
-#: includes/class-updater.php:326
+#: includes/class-updater.php:366
 msgid "The extracted package does not match the offered Site Agent release."
 msgstr ""
 
-#: includes/class-updater.php:359
+#: includes/class-updater.php:399
 msgid "The update package signature is missing or invalid, so it was not installed."
 msgstr ""

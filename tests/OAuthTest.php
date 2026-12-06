@@ -19,6 +19,7 @@ final class OAuthTest extends TestCase {
 
 	protected function tearDown(): void {
 		update_option( Config::OPTION, Config::defaults(), false );
+		Permissions::reset_markup();
 		OAuth::delete_clients();
 		$this->clear_grants();
 		foreach ( $this->users as $user ) {
@@ -1137,5 +1138,71 @@ final class OAuthTest extends TestCase {
 		remove_action( 'delete_option', $spy );
 		update_option( 'rewrite_rules', $rules );
 		$this->assertSame( 3, $deleted, 'Saving the settings option triggers the rebuild each time the choice changes.' );
+	}
+
+	public function test_connections_that_cannot_run_code_lose_unfiltered_html(): void {
+		$this->config(
+			true,
+			array(
+				'content_write' => true,
+				'php_execute'   => false,
+				'file_write'    => false,
+				'cli_execute'   => false,
+			)
+		);
+		wp_set_current_user( 1 );
+		$this->assertTrue( current_user_can( 'unfiltered_html' ) );
+		$this->assertTrue( Permissions::transport( new WP_REST_Request( 'POST', '/site-agent/v1/mcp' ) ) );
+		$this->assertFalse( current_user_can( 'unfiltered_html' ), 'Content tools never save raw scripts when code is off.' );
+		$this->assertArrayNotHasKey( 'html', get_allowed_mime_types(), 'Nor upload HTML.' );
+		$post = wp_insert_post(
+			array(
+				'post_title'   => 'Audit',
+				'post_content' => '<p>ok</p><script>alert(1)</script>',
+				'post_status'  => 'draft',
+			)
+		);
+		$this->assertStringNotContainsString( '<script>', get_post_field( 'post_content', $post ) );
+		wp_delete_post( $post, true );
+
+		if ( SiteAgent\Config::group_available( 'php_execute' ) ) {
+			// A connection that may run code anyway keeps unfiltered HTML.
+			$this->config(
+				true,
+				array(
+					'content_write' => true,
+					'php_execute'   => true,
+				)
+			);
+			$this->assertTrue( Permissions::transport( new WP_REST_Request( 'POST', '/site-agent/v1/mcp' ) ) );
+			$this->assertTrue( current_user_can( 'unfiltered_html' ) );
+
+			// An OAuth grant without code groups is restricted even when the site allows PHP.
+			wp_set_current_user( 0 );
+			$client                       = $this->register();
+			list( $verifier, $challenge ) = $this->verifier();
+			$tokens                       = $this->tokens( $client, $this->code( $client, $challenge, array( 'content_write' ) ), $verifier )->get_data();
+			$this->assertTrue( Permissions::transport( $this->mcp( $tokens['access_token'] ) ) );
+			$this->assertFalse( current_user_can( 'unfiltered_html' ) );
+		}
+		Permissions::reset_markup();
+		wp_set_current_user( 0 );
+	}
+
+	public function test_a_client_secret_in_the_url_is_never_accepted(): void {
+		list( $client, $secret )      = $this->register_confidential( 'client_secret_post' );
+		list( $verifier, $challenge ) = $this->verifier();
+		$request                      = new WP_REST_Request( 'POST', '/site-agent/v1/oauth/token' );
+		$request->set_body_params(
+			array(
+				'grant_type'    => 'authorization_code',
+				'code'          => $this->code( $client, $challenge ),
+				'client_id'     => $client,
+				'redirect_uri'  => 'https://client.example/callback',
+				'code_verifier' => $verifier,
+			)
+		);
+		$request->set_query_params( array( 'client_secret' => $secret ) );
+		$this->assertSame( 401, rest_do_request( $request )->get_status() );
 	}
 }

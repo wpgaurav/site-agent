@@ -99,6 +99,11 @@ final class OAuth {
 		}
 	}
 
+	/** HTTPS, as the MCP route itself requires, except on a local environment. */
+	private static function secure(): bool {
+		return is_ssl() || 'local' === wp_get_environment_type();
+	}
+
 	public static function enabled(): bool {
 		$config = Config::get();
 		return ! Config::locked() && ! empty( $config['enabled'] ) && ! empty( $config['oauth'] );
@@ -521,6 +526,9 @@ final class OAuth {
 		if ( ! self::enabled() ) {
 			return self::error( 'not_found', 'OAuth is not enabled on this site.', 404 );
 		}
+		if ( ! self::secure() ) {
+			return self::error( 'invalid_request', 'Clients register only over HTTPS.' );
+		}
 		$body      = $request->get_json_params();
 		$body      = is_array( $body ) ? $body : $request->get_body_params();
 		$redirects = $body['redirect_uris'] ?? null;
@@ -814,13 +822,11 @@ final class OAuth {
 			'<strong>' . esc_html( $request['client']['client_name'] ) . '</strong>',
 			'<strong>' . esc_html( get_bloginfo( 'name' ) ) . '</strong>'
 		) . '</p>';
-		$body .= '<p class="sa-muted">' . esc_html(
-			sprintf(
-				/* translators: %s: redirect address host or scheme. */
-				__( 'After you decide, you return to %s. Only approve applications you started connecting yourself.', 'site-agent' ),
-				'' !== $host ? $host : (string) wp_parse_url( $request['redirect_uri'], PHP_URL_SCHEME ) . ':'
-			)
-		) . '</p>';
+		$body .= '<p class="sa-warning">' . sprintf(
+			/* translators: %s: redirect address host or scheme. */
+			esc_html__( 'Approving sends access to %s.', 'site-agent' ),
+			'<strong>' . esc_html( '' !== $host ? $host : (string) wp_parse_url( $request['redirect_uri'], PHP_URL_SCHEME ) . ':' ) . '</strong>'
+		) . ' ' . esc_html__( 'The application chose its own name when it registered, so anyone can call an application "Claude". Approve only a connection you started yourself in an app you trust, and check that this address belongs to that app.', 'site-agent' ) . '</p>';
 		$body   .= '<form method="post">' . wp_nonce_field( $nonce_action, '_wpnonce', true, false );
 		$body   .= '<fieldset><legend>' . esc_html__( 'It can always read site details and content. Allow it to also:', 'site-agent' ) . '</legend>';
 		$offered = self::offered_groups();
@@ -840,7 +846,7 @@ final class OAuth {
 		status_header( 200 );
 		header( 'Content-Type: text/html; charset=utf-8' );
 		echo '<!doctype html><html lang="' . esc_attr( get_bloginfo( 'language' ) ) . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>' . esc_html( $title ) . '</title>';
-		echo '<style>body{margin:0;background:#f0f0f1;color:#1d2327;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}main{max-width:460px;margin:8vh auto;padding:28px;background:#fff;border:1px solid #dcdcde;border-radius:8px}h1{font-size:21px;margin:0 0 14px}fieldset{border:0;padding:0;margin:18px 0}legend{font-weight:600;margin-bottom:8px}label{display:flex;gap:8px;align-items:flex-start;margin:8px 0}input{margin-top:4px}.sa-muted{color:#50575e;font-size:13px}.sa-actions{display:flex;gap:10px;margin-top:20px}button{font:inherit;padding:9px 18px;border-radius:4px;border:1px solid #2271b1;background:#fff;color:#2271b1;cursor:pointer}button.sa-primary{background:#2271b1;color:#fff}@media(max-width:520px){main{margin:0;border:0;border-radius:0;min-height:100vh}}</style>';
+		echo '<style>body{margin:0;background:#f0f0f1;color:#1d2327;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}main{max-width:460px;margin:8vh auto;padding:28px;background:#fff;border:1px solid #dcdcde;border-radius:8px}h1{font-size:21px;margin:0 0 14px}fieldset{border:0;padding:0;margin:18px 0}legend{font-weight:600;margin-bottom:8px}label{display:flex;gap:8px;align-items:flex-start;margin:8px 0}input{margin-top:4px}.sa-muted{color:#50575e;font-size:13px}.sa-warning{background:#fcf9e8;border-left:4px solid #dba617;padding:10px 12px;font-size:13px}.sa-actions{display:flex;gap:10px;margin-top:20px}button{font:inherit;padding:9px 18px;border-radius:4px;border:1px solid #2271b1;background:#fff;color:#2271b1;cursor:pointer}button.sa-primary{background:#2271b1;color:#fff}@media(max-width:520px){main{margin:0;border:0;border-radius:0;min-height:100vh}}</style>';
 		echo '</head><body><main><h1>' . esc_html( $title ) . '</h1>' . $body . '</main></body></html>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Body is assembled from escaped parts above.
 		exit;
 	}
@@ -1049,7 +1055,10 @@ final class OAuth {
 		}
 		$params = $request->get_params();
 		$id     = is_string( $params['client_id'] ?? null ) ? $params['client_id'] : '';
-		$secret = is_string( $params['client_secret'] ?? null ) && '' !== $params['client_secret'] ? $params['client_secret'] : null;
+		// A secret only from the request body: one in the URL ends up in access logs (RFC 6749 2.3.1).
+		$json   = $request->get_json_params();
+		$posted = array_merge( is_array( $json ) ? $json : array(), $request->get_body_params() );
+		$secret = is_string( $posted['client_secret'] ?? null ) && '' !== $posted['client_secret'] ? $posted['client_secret'] : null;
 		if ( null !== $basic ) {
 			if ( ( '' !== $id && $id !== $basic[0] ) || null !== $secret ) {
 				return self::invalid_client( true );
@@ -1103,6 +1112,9 @@ final class OAuth {
 	public static function token( \WP_REST_Request $request ): \WP_REST_Response {
 		if ( ! self::enabled() ) {
 			return self::error( 'not_found', 'OAuth is not enabled on this site.', 404 );
+		}
+		if ( ! self::secure() ) {
+			return self::error( 'invalid_request', 'Tokens are issued only over HTTPS.' );
 		}
 		$client = self::authenticate_client( $request );
 		if ( $client instanceof \WP_REST_Response ) {
@@ -1234,6 +1246,9 @@ final class OAuth {
 
 	/** RFC 7009 revocation. Unknown tokens still answer 200. */
 	public static function revoke( \WP_REST_Request $request ): \WP_REST_Response {
+		if ( ! self::secure() ) {
+			return self::error( 'invalid_request', 'Revocation is accepted only over HTTPS.' );
+		}
 		$client = self::authenticate_client( $request );
 		if ( $client instanceof \WP_REST_Response ) {
 			return $client;

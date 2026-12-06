@@ -222,6 +222,9 @@ namespace {
     function wp_delete_file($path) { unlink($path); }
     function wp_opcache_invalidate($path, $force) { return true; }
     function result($value) { return is_wp_error($value) ? array('error' => $value->code) : $value; }
+    function untrailingslashit($value) { return rtrim($value, '/\\'); }
+    function wp_salt($scheme = 'auth') { return 'file-regression-salt'; }
+    require $argv[3] . '/includes/class-process.php';
     require $argv[3] . '/includes/class-files.php';
     $source = $directory . '/locked.txt';
     $target = $directory . '/moved.txt';

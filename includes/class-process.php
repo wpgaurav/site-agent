@@ -14,6 +14,35 @@ defined( 'ABSPATH' ) || exit;
 final class Process {
 	const MAX_OUTPUT = 65536;
 
+	/**
+	 * A directory only this site's server user can use, for WP-CLI's home and the file lock. The
+	 * shared temp directory is open to every account on the server, which could plant WP-CLI
+	 * configuration or packages there, or hold a lock. The name derives from the site's salts, so
+	 * nobody else can create it first; ownership and permissions are checked anyway. Empty when no
+	 * such directory can be made.
+	 */
+	public static function private_dir(): string {
+		static $dir = null;
+		if ( null !== $dir ) {
+			return $dir;
+		}
+		$dir  = '';
+		$path = untrailingslashit( get_temp_dir() ) . '/site-agent-' . substr( hash_hmac( 'sha256', (string) realpath( ABSPATH ), wp_salt( 'auth' ) ), 0, 24 );
+		if ( ! file_exists( $path ) && ! is_link( $path ) ) {
+			$umask = umask( 077 );
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir, WordPress.PHP.NoSilencedErrors.Discouraged -- A private directory with exact permissions; failure is checked below.
+			@mkdir( $path, 0700 );
+			umask( $umask );
+		}
+		clearstatcache( true, $path );
+		$stat = is_link( $path ) || ! is_dir( $path ) ? false : stat( $path );
+		if ( ! $stat || ( $stat['mode'] & 0077 ) || ( function_exists( 'posix_geteuid' ) && (int) $stat['uid'] !== posix_geteuid() ) ) {
+			return $dir;
+		}
+		$dir = $path;
+		return $dir;
+	}
+
 	public static function available(): bool {
 		return function_exists( 'proc_open' ) && function_exists( 'proc_get_status' )
 			&& function_exists( 'proc_terminate' ) && function_exists( 'proc_close' );
