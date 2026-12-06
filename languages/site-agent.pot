@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-06T16:19:11+00:00\n"
+"POT-Creation-Date: 2026-12-06T16:29:25+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: site-agent\n"
@@ -1361,7 +1361,7 @@ msgid "Unavailable"
 msgstr ""
 
 #: includes/class-admin.php:465
-#: includes/class-oauth.php:1294
+#: includes/class-oauth.php:1300
 msgid "Removed client"
 msgstr ""
 
@@ -2601,142 +2601,142 @@ msgstr ""
 msgid "The media item is unavailable or inaccessible."
 msgstr ""
 
-#: includes/class-oauth.php:550
+#: includes/class-oauth.php:556
 msgid "Unnamed MCP client"
 msgstr ""
 
-#: includes/class-oauth.php:598
-#: includes/class-oauth.php:1324
+#: includes/class-oauth.php:604
+#: includes/class-oauth.php:1330
 msgid "Site Agent requires site administration rights."
 msgstr ""
 
-#: includes/class-oauth.php:617
-#: includes/class-oauth.php:1331
+#: includes/class-oauth.php:623
+#: includes/class-oauth.php:1337
 msgid "The connection changed. Try again."
 msgstr ""
 
-#: includes/class-oauth.php:636
+#: includes/class-oauth.php:642
 msgid "This application is not registered with Site Agent. Connect it again from the application."
 msgstr ""
 
-#: includes/class-oauth.php:640
+#: includes/class-oauth.php:646
 msgid "The redirect address does not match the one this application registered."
 msgstr ""
 
-#: includes/class-oauth.php:703
-#: includes/class-oauth.php:829
+#: includes/class-oauth.php:709
+#: includes/class-oauth.php:835
 msgid "Connect to Site Agent"
 msgstr ""
 
-#: includes/class-oauth.php:719
+#: includes/class-oauth.php:725
 msgid "OAuth is off"
 msgstr ""
 
-#: includes/class-oauth.php:719
+#: includes/class-oauth.php:725
 msgid "Turn on Site Agent and OAuth connections in Tools > Site Agent, then connect again from your application."
 msgstr ""
 
-#: includes/class-oauth.php:733
+#: includes/class-oauth.php:739
 msgid "Cannot connect"
 msgstr ""
 
-#: includes/class-oauth.php:786
+#: includes/class-oauth.php:792
 msgid "Create drafts and edit posts, pages, terms and media"
 msgstr ""
 
-#: includes/class-oauth.php:787
+#: includes/class-oauth.php:793
 msgid "Read plugin and theme source files"
 msgstr ""
 
-#: includes/class-oauth.php:788
+#: includes/class-oauth.php:794
 msgid "Change plugin and theme source files"
 msgstr ""
 
-#: includes/class-oauth.php:789
+#: includes/class-oauth.php:795
 msgid "Run PHP with full server privileges"
 msgstr ""
 
-#: includes/class-oauth.php:790
+#: includes/class-oauth.php:796
 msgid "Run WP-CLI commands"
 msgstr ""
 
-#: includes/class-oauth.php:791
+#: includes/class-oauth.php:797
 msgid "Use Bricks Builder tools"
 msgstr ""
 
-#: includes/class-oauth.php:792
+#: includes/class-oauth.php:798
 msgid "Check Core Support tickets and feature requests, send team alerts and work the roadmap"
 msgstr ""
 
-#: includes/class-oauth.php:793
+#: includes/class-oauth.php:799
 msgid "Create and edit Core Forms forms and actions, test actions and read entries"
 msgstr ""
 
-#: includes/class-oauth.php:794
+#: includes/class-oauth.php:800
 msgid "Manage Core Commerce products, licenses, orders and client invoices"
 msgstr ""
 
-#: includes/class-oauth.php:795
+#: includes/class-oauth.php:801
 msgid "Create, edit, publish and manage Core Tables tables"
 msgstr ""
 
-#: includes/class-oauth.php:796
+#: includes/class-oauth.php:802
 msgid "Build and edit GeneratePress and GenerateBlocks layouts, styles, menus, forms and staged content changes"
 msgstr ""
 
-#: includes/class-oauth.php:797
+#: includes/class-oauth.php:803
 msgid "Use FluentCRM's own tools: contacts, lists, tags, campaigns and automations"
 msgstr ""
 
-#: includes/class-oauth.php:798
+#: includes/class-oauth.php:804
 msgid "Use FluentCart's own tools: orders, products, customers, subscriptions, refunds and reports"
 msgstr ""
 
-#: includes/class-oauth.php:799
+#: includes/class-oauth.php:805
 msgid "Use FluentCommunity's own tools: spaces, posts, comments, members and courses"
 msgstr ""
 
-#: includes/class-oauth.php:800
+#: includes/class-oauth.php:806
 msgid "Use FluentPlayer's own tools: media, playlists, presets and analytics"
 msgstr ""
 
-#: includes/class-oauth.php:801
+#: includes/class-oauth.php:807
 msgid "Use ACF's own tools: field groups, post types, taxonomies and their content"
 msgstr ""
 
-#: includes/class-oauth.php:802
+#: includes/class-oauth.php:808
 msgid "Use Rank Math's own tools: SEO audits, post SEO, schema, sitemaps, redirections and settings"
 msgstr ""
 
 #. translators: 1: application name, 2: site name.
-#: includes/class-oauth.php:807
+#: includes/class-oauth.php:813
 #, php-format
 msgid "%1$s wants to connect to %2$s through Site Agent as you."
 msgstr ""
 
 #. translators: %s: redirect address host or scheme.
-#: includes/class-oauth.php:814
+#: includes/class-oauth.php:820
 #, php-format
 msgid "After you decide, you return to %s. Only approve applications you started connecting yourself."
 msgstr ""
 
-#: includes/class-oauth.php:819
+#: includes/class-oauth.php:825
 msgid "It can always read site details and content. Allow it to also:"
 msgstr ""
 
-#: includes/class-oauth.php:825
+#: includes/class-oauth.php:831
 msgid "No other tool groups are turned on in Tools > Site Agent."
 msgstr ""
 
-#: includes/class-oauth.php:827
+#: includes/class-oauth.php:833
 msgid "Access lasts until you revoke it in Tools > Site Agent, or for 30 days without use."
 msgstr ""
 
-#: includes/class-oauth.php:828
+#: includes/class-oauth.php:834
 msgid "Allow"
 msgstr ""
 
-#: includes/class-oauth.php:828
+#: includes/class-oauth.php:834
 msgid "Deny"
 msgstr ""
 
