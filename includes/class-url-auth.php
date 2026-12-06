@@ -167,8 +167,7 @@ final class Url_Auth {
 			}
 			if ( 401 === $response->get_status() && OAuth::enabled() ) {
 				// RFC 9728: tell MCP clients where to start OAuth discovery.
-				$error = 'invalid_token' === Permissions::denial() ? ', error="invalid_token"' : '';
-				$response->header( 'WWW-Authenticate', 'Bearer resource_metadata="' . OAuth::resource_metadata_url() . '"' . $error );
+				$response->header( 'WWW-Authenticate', OAuth::www_authenticate( 'invalid_token' === Permissions::denial() ? 'invalid_token' : '' ) );
 			}
 		}
 		return $response;

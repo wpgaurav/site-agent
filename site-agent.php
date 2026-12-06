@@ -3,7 +3,7 @@
  * Plugin Name: Site Agent
  * Plugin URI: https://gauravtiwari.org/product/site-agent/
  * Description: Connect an MCP client directly to WordPress with independently enabled developer tools.
- * Version: 1.2.4
+ * Version: 1.2.5
  * Requires at least: 6.9
  * Requires PHP: 8.0
  * Author: Gaurav Tiwari
@@ -21,7 +21,7 @@ namespace SiteAgent;
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SITE_AGENT_VERSION', '1.2.4' );
+define( 'SITE_AGENT_VERSION', '1.2.5' );
 define( 'SITE_AGENT_DIR', __DIR__ . '/' );
 define( 'SITE_AGENT_FILE', __FILE__ );
 
@@ -113,7 +113,11 @@ register_deactivation_hook(
 			if ( false === get_option( Config::OPTION ) ) {
 				return;
 			}
-			$config            = Config::get();
+			$config = Config::get();
+			if ( ! empty( $config['rank_math_mcp_off'] ) ) {
+				// Without Site Agent the bundled MCP sign-in server comes back; rebuild its rewrite rules.
+				delete_option( 'rewrite_rules' );
+			}
 			$config['enabled'] = false;
 			update_option( Config::OPTION, $config, true );
 		};
