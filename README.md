@@ -10,7 +10,7 @@ Site Agent is free and open source. The complete release ZIP and a free automati
 
 ## Companion Package
 
-The current source builds `site-agent-companion-1.2.5.zip` from `companion/site-agent/`. It supplies the approved icon, a credential-free MCP connection and a WordPress workflow skill for compatible ChatGPT/Codex hosts. The skill covers site inspection, raw-content audits, draft preparation, hash-checked edits and enabled developer tools.
+The current source builds `site-agent-companion-1.2.6.zip` from `companion/site-agent/`. It supplies the approved icon, a credential-free MCP connection and a WordPress workflow skill for compatible ChatGPT/Codex hosts. The skill covers site inspection, raw-content audits, draft preparation, hash-checked edits and enabled developer tools.
 
 Since 1.2.0 the companion also ships inside the plugin. Under Tools → Site Agent → Overview, an administrator downloads a copy for their own site: `Companion` packages `companion/site-agent/` on request and replaces the source endpoint (`https://gauravtiwari.org/wp-json/site-agent/v1/mcp`) with the site's own in every JSON and Markdown file. The download is nonce-checked and administrator-only, and like the release asset it contains no credentials.
 
@@ -138,11 +138,11 @@ Each bridged server keeps its plugin's own route, sign-in and permission checks.
 
 ## Other plugins' own MCP
 
-Six plugins get two router tools each on Site Agent's endpoint, behind their own tools group (off by default): `fluent-crm-read`/`-write` (`fluent_crm`), `fluent-cart-*` (`fluent_cart`), `fluent-community-*` (`fluent_community`), `fluent-player-*` (`fluent_player`), `acf-*` (`acf`) and `rank-math-*` (`rank_math`). One connection reaches them all with a short tool list: on gauravtiwari.org these six tools carry 128 actions.
+Seven plugins get two router tools each on Site Agent's endpoint, behind their own tools group (off by default): `fluent-crm-read`/`-write` (`fluent_crm`), `fluent-cart-*` (`fluent_cart`), `fluent-community-*` (`fluent_community`), `fluent-player-*` (`fluent_player`), `acf-*` (`acf`), `rank-math-*` (`rank_math`) and `unblock-*` (`unblock`). One connection reaches them all with a short tool list: on gauravtiwari.org the first six plugins' tools carry 128 actions, and Unblock 1.2.0 adds 55.
 
-- **Their MCP, not a copy.** Actions come from the plugin's own MCP server when it runs on Site Agent's adapter: its tool list, instructions and per-tool filters (FluentCRM, FluentCart, FluentCommunity and FluentPlayer each run one). Otherwise they come from the plugin's abilities marked public for MCP (ACF, Rank Math). A plugin whose own MCP switch is off serves nothing, and each action's own permission check runs. Because the set follows the plugin's own MCP, it isn't a fixed list like the direct groups'.
+- **Their MCP, not a copy.** Actions come from the plugin's own MCP server when it runs on Site Agent's adapter: its tool list, instructions and per-tool filters (FluentCRM, FluentCart, FluentCommunity and FluentPlayer each run one). Otherwise they come from the plugin's abilities marked public for MCP (ACF, Rank Math, Unblock). A plugin whose own MCP switch is off serves nothing, and each action's own permission check runs. Because the set follows the plugin's own MCP, it isn't a fixed list like the direct groups'.
 - **Read and write apart.** Read-only actions are on `<slug>-read`, the rest on `<slug>-write`, with matching annotations. A write action sent to the read tool is refused with the tool to use.
-- **Two-step discovery.** `{"action": "help"}` returns the plugin's summary, its own server instructions and one line per action; `{"action": "help", "arguments": {"actions": ["get-contact"]}}` (or `["all"]`) returns full descriptions and input schemas. An action runs as `{"action": "get-contact", "arguments": {...}}`; the full tool name also works, and arguments sent as a JSON string are read. Input placed beside `action` is refused rather than run with defaults.
+- **Two-step discovery.** `{"action": "help"}` returns the plugin's summary, its own server instructions and one line per action; `{"action": "help", "arguments": {"actions": ["get-contact"]}}` (or `["all"]`) returns full descriptions and input schemas. An action runs as `{"action": "get-contact", "arguments": {...}}`; the full tool name and the ability name (`fluent-crm/get-contact`) also work, and arguments sent as a JSON string are read. Input placed beside `action` is refused rather than run with defaults.
 - **Audit.** Calls are recorded as the action's ability (`fluent-crm/add-contact`) with an ID argument as the target; `help` calls are not recorded.
 
 ### Fluent plugins' MCP screens

@@ -8,7 +8,7 @@ if ( ! $root || ! is_file( $root . '/.site-agent-test-install' ) || empty( $argv
 }
 $settings = json_decode( base64_decode( $argv[1] ), true );
 // official: the MCP Adapter plugin is loaded too. generatepress-ai: a GeneratePress AI stand-in is active.
-// fluent: a FluentCRM stand-in runs its own MCP server. acf: an ACF stand-in registers MCP-public abilities.
+// fluent: a FluentCRM stand-in runs its own MCP server. acf and unblock: ACF and Unblock stand-ins register MCP-public abilities.
 $scenario = (string) ( $settings['_scenario'] ?? '' );
 // Plugin directory names allowed on Site Agent's adapter. The consumer below lives in Site Agent's directory.
 $plugins = (array) ( $settings['_plugins'] ?? array() );
@@ -28,6 +28,9 @@ if ( 'fluent' === $scenario ) {
 }
 if ( 'acf' === $scenario ) {
 	$active[] = 'advanced-custom-fields-pro/acf.php';
+}
+if ( 'unblock' === $scenario ) {
+	$active[] = 'unblock/unblock.php';
 }
 if ( 'official' === $scenario ) {
 	spl_autoload_register(
@@ -60,9 +63,14 @@ function site_agent_consumer_hook( callable $callback ): array {
 
 /** The stand-in plugins: what GeneratePress AI, FluentCRM, ACF and similar plugins do with the official adapter. */
 function site_agent_consumer_register( string $scenario ): void {
-	$stand_in = in_array( $scenario, array( 'fluent', 'acf' ), true );
-	$category = 'fluent' === $scenario ? 'fluent-crm' : 'acf-field-management';
-	$prefix   = 'fluent' === $scenario ? 'fluent-crm/' : 'acf/';
+	$stand_in   = in_array( $scenario, array( 'fluent', 'acf', 'unblock' ), true );
+	$categories = array(
+		'fluent'  => 'fluent-crm',
+		'acf'     => 'acf-field-management',
+		'unblock' => 'unblock-pages',
+	);
+	$category   = $categories[ $scenario ] ?? 'acf-field-management';
+	$prefix     = 'acf' === $scenario || ! $stand_in ? 'acf/' : ( 'fluent' === $scenario ? 'fluent-crm/' : 'unblock/' );
 	add_action(
 		'wp_abilities_api_categories_init',
 		static function () use ( $stand_in, $category ) {
@@ -112,7 +120,12 @@ function site_agent_consumer_register( string $scenario ): void {
 					'meta'                => array( 'mcp' => array( 'public' => true ) ),
 				)
 			);
-			$names = 'fluent' === $scenario ? array( 'list-contacts' => true, 'add-contact' => false ) : array( 'list-deal-posts' => true, 'register-field-group' => false );
+			$all   = array(
+				'fluent'  => array( 'list-contacts' => true, 'add-contact' => false ),
+				'acf'     => array( 'list-deal-posts' => true, 'register-field-group' => false ),
+				'unblock' => array( 'get-context' => true, 'insert-blocks' => false ),
+			);
+			$names = $all[ $scenario ] ?? $all['acf'];
 			foreach ( $stand_in ? $names : array() as $name => $readonly ) {
 				wp_register_ability(
 					$prefix . $name,
@@ -347,6 +360,25 @@ if ( 'acf' === $scenario ) {
 			array(
 				'action'    => 'list-deal-posts',
 				'arguments' => '{"contact_id": 3}',
+			),
+		),
+	);
+}
+if ( 'unblock' === $scenario ) {
+	$site_calls = array(
+		array( 'unblock-read', array( 'action' => 'help' ) ),
+		array(
+			'unblock-read',
+			array(
+				'action'    => 'unblock/get-context',
+				'arguments' => array( 'contact_id' => 5 ),
+			),
+		),
+		array(
+			'unblock-write',
+			array(
+				'action'    => 'unblock-insert-blocks',
+				'arguments' => array( 'post_id' => 12 ),
 			),
 		),
 	);

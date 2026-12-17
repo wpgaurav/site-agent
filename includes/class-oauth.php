@@ -814,6 +814,7 @@ final class OAuth {
 			'fluent_player'    => __( 'Use FluentPlayer\'s own tools: media, playlists, presets and analytics', 'site-agent' ),
 			'acf'              => __( 'Use ACF\'s own tools: field groups, post types, taxonomies and their content', 'site-agent' ),
 			'rank_math'        => __( 'Use Rank Math\'s own tools: SEO audits, post SEO, schema, sitemaps, redirections and settings', 'site-agent' ),
+			'unblock'          => __( 'Use Unblock\'s own tools: build and edit pages, templates, styles and content types', 'site-agent' ),
 		);
 		$host   = (string) wp_parse_url( $request['redirect_uri'], PHP_URL_HOST );
 		$body   = '<p>' . sprintf(

@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Some plugins ship their own MCP tools: FluentCRM, FluentCart, FluentCommunity and FluentPlayer
- * each run an MCP server of their own, and ACF and Rank Math register MCP-public abilities. Site
+ * each run an MCP server of their own, and ACF, Rank Math and Unblock register MCP-public abilities. Site
  * Agent gives each plugin two tools on its own endpoint, <slug>-read and <slug>-write, so one
  * connection reaches all of them without hundreds of tool definitions. A tool takes an action and
  * its arguments; the help action returns the plugin's own instructions, one line per action, and
@@ -85,9 +85,18 @@ final class Router {
 			'people'  => false,
 			'summary' => 'Rank Math SEO: site SEO audits and fixes, post SEO meta and scores, schema, links, sitemaps, redirections, 404 logs, AI visibility and SEO settings.',
 		),
+		'unblock'          => array(
+			'slug'    => 'unblock',
+			'title'   => 'Unblock',
+			'plugins' => array( 'unblock' ),
+			'server'  => '',
+			'prefix'  => 'unblock/',
+			'people'  => false,
+			'summary' => 'Unblock: build and edit pages, posts and templates as blocks written in HTML and Twig. Read a block tree with bid block IDs, CSS and rendered HTML; insert, replace, move and remove blocks; and manage patterns, templates, terms, custom post types, taxonomies, field groups, global styles, fonts, media, SEO and site settings, with undo. Call get-instructions on unblock-read before writing blocks. Where Unblock names a tool unblock-<action>, or mcp-adapter-execute-ability with ability_name unblock/<action>, pass that action to unblock-read or unblock-write. A write by post_id or template_id is saved at once, and on a published post or a template it changes the live site.',
+		),
 	);
 	/** Arguments that name what a call works on, recorded as the audit target. */
-	const TARGETS = array( 'id', 'post_id', 'contact_id', 'subscriber_id', 'order_id', 'product_id', 'customer_id', 'term_id', 'space_id', 'media_id' );
+	const TARGETS = array( 'id', 'post_id', 'template_id', 'contact_id', 'subscriber_id', 'order_id', 'product_id', 'customer_id', 'term_id', 'space_id', 'media_id' );
 	/** The protocol revision used to read tool definitions. */
 	const REVISION = '2025-11-25';
 
@@ -242,9 +251,12 @@ final class Router {
 				'description' => (string) ( $record['description'] ?? '' ),
 				'input'       => $record['inputSchema'] ?? array( 'type' => 'object' ),
 			);
-			// Agents read full tool names in instructions and results; both forms work.
+			// Agents read full tool and ability names in instructions and results; every form works.
 			$aliases[ $short ] = $short;
 			$aliases[ $name ]  = $short;
+			if ( '' !== $ability ) {
+				$aliases[ $ability ] = $short;
+			}
 		}
 		ksort( $actions );
 		return array(

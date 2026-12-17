@@ -168,6 +168,35 @@ final class AdapterBridgeTest extends TestCase {
 		$this->assertNotContains( 'acf-read', $off['site']['tools'], 'The group is off by default.' );
 	}
 
+	public function test_unblock_is_served_from_its_mcp_abilities_under_every_name_it_uses(): void {
+		$report = $this->run_case(
+			array(
+				'enabled'       => true,
+				'unblock'       => true,
+				'audit_enabled' => true,
+				'_scenario'     => 'unblock',
+			)
+		);
+		$this->assertFalse( $report['bridge'], 'No adapter is needed for abilities alone.' );
+		$this->assertContains( 'unblock-read', $report['site']['tools'] );
+		$this->assertContains( 'unblock-write', $report['site']['tools'] );
+		$this->assertStringContainsString( 'unblock-read', $report['site']['instructions'] );
+		$calls = array_column( $report['site']['calls'], 'result' );
+		$this->assertSame( array( 'get-context' ), array_column( $calls[0]['structuredContent']['actions'], 'action' ) );
+		$this->assertSame( 'get-context', $calls[1]['structuredContent']['ran'], 'The ability name works as the action.' );
+		$this->assertSame( 'insert-blocks', $calls[2]['structuredContent']['ran'], 'Unblock\'s own tool name works as the action.' );
+		$rows = array_column( $report['audit'], null, 'target' );
+		$this->assertSame( 'unblock/insert-blocks', $rows['#12']['tool'] );
+
+		$off = $this->run_case(
+			array(
+				'enabled'   => true,
+				'_scenario' => 'unblock',
+			)
+		);
+		$this->assertNotContains( 'unblock-read', $off['site']['tools'], 'The group is off by default.' );
+	}
+
 	public function test_generatepress_ai_tools_reach_site_agent_with_published_schemas(): void {
 		$report = $this->run_case(
 			array(

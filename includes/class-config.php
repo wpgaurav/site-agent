@@ -42,6 +42,7 @@ final class Config {
 			'fluent_player'     => false,
 			'acf'               => false,
 			'rank_math'         => false,
+			'unblock'           => false,
 			'audit_enabled'     => true,
 			'delete_data'       => false,
 		);
