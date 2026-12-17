@@ -3,7 +3,7 @@
  * Plugin Name: Site Agent
  * Plugin URI: https://gauravtiwari.org/product/site-agent/
  * Description: Connect an MCP client directly to WordPress with independently enabled developer tools.
- * Version: 1.2.5
+ * Version: 1.2.6
  * Requires at least: 6.9
  * Requires PHP: 8.0
  * Author: Gaurav Tiwari
@@ -21,7 +21,7 @@ namespace SiteAgent;
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SITE_AGENT_VERSION', '1.2.5' );
+define( 'SITE_AGENT_VERSION', '1.2.6' );
 define( 'SITE_AGENT_DIR', __DIR__ . '/' );
 define( 'SITE_AGENT_FILE', __FILE__ );
 
@@ -63,6 +63,8 @@ add_action(
 		Admin::init();
 		// Fluent plugins' MCP screens lead with Site Agent's one URL while FluentHub is not active.
 		Fluent_Hub::init();
+		// Unblock's AI client panel leads to Site Agent instead of asking for the MCP Adapter plugin.
+		Unblock::init();
 		Updater::init();
 		OAuth::init();
 		// Early, so later rest_pre_dispatch callbacks and loggers never see the URL credential.

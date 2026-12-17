@@ -182,6 +182,7 @@ final class Admin {
 			'fluent_player'     => array( __( 'FluentPlayer tools', 'site-agent' ), __( 'Serve FluentPlayer\'s own MCP tools as fluent-player-read and fluent-player-write: media, playlists, presets, layers, subtitles and analytics. Site Agent reads FluentPlayer\'s own MCP server, so its MCP switch, tool list and permission checks decide what is served.', 'site-agent' ) ),
 			'acf'               => array( __( 'ACF tools', 'site-agent' ), __( 'Serve the abilities ACF opens to MCP as acf-read and acf-write: field groups, custom post types and taxonomies, and the posts and terms of the types ACF registers. ACF\'s own settings and permission checks decide what is served.', 'site-agent' ) ),
 			'rank_math'         => array( __( 'Rank Math tools', 'site-agent' ), __( 'Serve the abilities Rank Math opens to MCP as rank-math-read and rank-math-write: SEO audits and fixes, post SEO meta, schema, links, sitemaps, redirections, 404 logs, AI visibility and SEO settings. Rank Math\'s own permission checks decide what is served; its separate MCP sign-in server is not used.', 'site-agent' ) ),
+			'unblock'           => array( __( 'Unblock tools', 'site-agent' ), __( 'Serve the abilities Unblock opens to MCP as unblock-read and unblock-write: block trees, blocks written as HTML and Twig, CSS, posts, patterns, templates, content types, field groups, global styles, fonts, media, SEO and site settings, with undo. Unblock\'s own permission checks decide what is served. Writes by post or template ID are saved at once. Unblock\'s AI client panel then connects to Site Agent instead of asking for the MCP Adapter plugin.', 'site-agent' ) ),
 			'audit_enabled'     => array( __( 'Audit history', 'site-agent' ), __( 'Keep the last 100 tool calls: time, user ID, tool, target (post ID, file path or WP-CLI command name), Application Password name, result and duration. Content, code, other arguments, outputs, IP addresses and credential secrets are not logged.', 'site-agent' ) ),
 			'delete_data'       => array( __( 'Delete data on uninstall', 'site-agent' ), __( 'Remove Site Agent settings, password limits, audit history and the update license when deleting the plugin.', 'site-agent' ) ),
 		);
@@ -191,7 +192,7 @@ final class Admin {
 	const SECTIONS = array(
 		'access'    => array( 'enabled', 'oauth', 'rank_math_mcp_off', 'url_auth' ),
 		'developer' => array( 'content_write', 'file_read', 'file_write', 'php_execute', 'cli_execute' ),
-		'plugins'   => array( 'bricks', 'core_support', 'core_forms', 'core_commerce', 'core_tables', 'generatepress_ai', 'fluent_crm', 'fluent_cart', 'fluent_community', 'fluent_player', 'acf', 'rank_math' ),
+		'plugins'   => array( 'bricks', 'core_support', 'core_forms', 'core_commerce', 'core_tables', 'generatepress_ai', 'fluent_crm', 'fluent_cart', 'fluent_community', 'fluent_player', 'acf', 'rank_math', 'unblock' ),
 		'data'      => array( 'audit_enabled', 'delete_data' ),
 	);
 	/** Switches that grant code execution, or put credentials in URLs. */

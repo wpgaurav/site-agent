@@ -187,6 +187,20 @@ final class OAuth {
 	}
 
 	/**
+	 * Where clients find the authorization server metadata: the path-inserted RFC 8414 well-known
+	 * URL wherever WordPress answers at the host root, otherwise the REST copy. The bare root
+	 * document is never Site Agent's.
+	 */
+	public static function server_metadata_url(): string {
+		if ( ! self::root_routed() ) {
+			return rest_url( 'site-agent/v1/oauth/authorization-server' );
+		}
+		$parts = wp_parse_url( self::issuer() );
+		$port  = isset( $parts['port'] ) ? ':' . $parts['port'] : '';
+		return $parts['scheme'] . '://' . $parts['host'] . $port . '/.well-known/oauth-authorization-server' . $parts['path'];
+	}
+
+	/**
 	 * Whether host-root paths reach WordPress: rewritten pretty permalinks (not /index.php/ ones,
 	 * which the web server never routes for other paths) on a site at the host root.
 	 */
@@ -814,6 +828,7 @@ final class OAuth {
 			'fluent_player'    => __( 'Use FluentPlayer\'s own tools: media, playlists, presets and analytics', 'site-agent' ),
 			'acf'              => __( 'Use ACF\'s own tools: field groups, post types, taxonomies and their content', 'site-agent' ),
 			'rank_math'        => __( 'Use Rank Math\'s own tools: SEO audits, post SEO, schema, sitemaps, redirections and settings', 'site-agent' ),
+			'unblock'          => __( 'Use Unblock\'s own tools: build and edit pages, templates, styles and content types', 'site-agent' ),
 		);
 		$host   = (string) wp_parse_url( $request['redirect_uri'], PHP_URL_HOST );
 		$body   = '<p>' . sprintf(
