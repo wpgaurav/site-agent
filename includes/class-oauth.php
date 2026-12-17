@@ -187,6 +187,20 @@ final class OAuth {
 	}
 
 	/**
+	 * Where clients find the authorization server metadata: the path-inserted RFC 8414 well-known
+	 * URL wherever WordPress answers at the host root, otherwise the REST copy. The bare root
+	 * document is never Site Agent's.
+	 */
+	public static function server_metadata_url(): string {
+		if ( ! self::root_routed() ) {
+			return rest_url( 'site-agent/v1/oauth/authorization-server' );
+		}
+		$parts = wp_parse_url( self::issuer() );
+		$port  = isset( $parts['port'] ) ? ':' . $parts['port'] : '';
+		return $parts['scheme'] . '://' . $parts['host'] . $port . '/.well-known/oauth-authorization-server' . $parts['path'];
+	}
+
+	/**
 	 * Whether host-root paths reach WordPress: rewritten pretty permalinks (not /index.php/ ones,
 	 * which the web server never routes for other paths) on a site at the host root.
 	 */

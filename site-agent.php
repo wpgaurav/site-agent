@@ -63,6 +63,8 @@ add_action(
 		Admin::init();
 		// Fluent plugins' MCP screens lead with Site Agent's one URL while FluentHub is not active.
 		Fluent_Hub::init();
+		// Unblock's AI client panel leads to Site Agent instead of asking for the MCP Adapter plugin.
+		Unblock::init();
 		Updater::init();
 		OAuth::init();
 		// Early, so later rest_pre_dispatch callbacks and loggers never see the URL credential.

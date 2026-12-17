@@ -66,6 +66,7 @@ Get the free checkout license from https://gauravtiwari.org/product/site-agent/ 
 
 = 1.2.6 =
 * Added: Unblock tools. A new opt-in tools group, off by default, serves the abilities Unblock opens to MCP as unblock-read and unblock-write: block trees with block IDs, blocks written as HTML and Twig, CSS, rendered HTML, posts, patterns, templates, custom post types, taxonomies, field groups, global styles, fonts, media, SEO and site settings, with undo. Unblock's own permission checks, content hashes and live-site confirmation still apply.
+* Added: While Site Agent serves Unblock, Unblock's "Work with your AI client" panel no longer asks for the MCP Adapter plugin. Its connection settings and OAuth sign-in point at Site Agent's endpoint, and its local WP-CLI mode, which needs the MCP Adapter plugin, is not suggested.
 * Changed: Router tools for other plugins' own MCP also accept an action's ability name, such as unblock/get-context, as well as its short and full tool names, so the names a plugin's own instructions use all work.
 * Changed: The audit history records template_id as the target of a router call.
 
