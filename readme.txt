@@ -3,7 +3,7 @@ Contributors: wpgaurav
 Tags: mcp, developer-tools, ai, automation
 Requires at least: 6.9
 Requires PHP: 8.0
-Stable tag: 1.2.6
+Stable tag: 1.2.7
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,6 +63,9 @@ Disable Site Agent or revoke its Application Password. An emergency SITE_AGENT_D
 Get the free checkout license from https://gauravtiwari.org/product/site-agent/ and activate it under Tools > Site Agent. New versions show under Dashboard > Updates and on the Plugins screen with or without a license; installing one needs the license. FluentCart supplies automatic updates through protected HTTPS packages. The Update URI protects against unrelated WordPress.org slug matches. Manual release ZIP updates remain available. Licensing never disables the developer tools.
 
 == Changelog ==
+
+= 1.2.7 =
+* Fixed: Unblock writes can no longer drop block settings that a block keeps only in the editor. Some plugins, such as FluentCart, register their blocks on the server without every setting the editor saves, so Unblock's server-side save could quietly remove settings like a product grid's page size or filters. Site Agent now refuses any Unblock save or copy that would lose one of those settings, says why, and leaves the post, its revisions and its modified date untouched. Edits that keep them, metadata-only changes and normal block editor saves work as before.
 
 = 1.2.6 =
 * Added: Unblock tools. A new opt-in tools group, off by default, serves the abilities Unblock opens to MCP as unblock-read and unblock-write: block trees with block IDs, blocks written as HTML and Twig, CSS, rendered HTML, posts, patterns, templates, custom post types, taxonomies, field groups, global styles, fonts, media, SEO and site settings, with undo. Unblock's own permission checks, content hashes and live-site confirmation still apply.
