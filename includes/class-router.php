@@ -392,7 +392,9 @@ final class Router {
 				return $input;
 			}
 		}
-		$result = $mcp_tool->execute( $input );
+		$result = 'unblock' === $group && 'write' === $access
+			? Unblock_Content_Guard::run( $definition['ability'], $input, static fn() => $mcp_tool->execute( $input ) )
+			: $mcp_tool->execute( $input );
 		return $server ? apply_filters( 'mcp_adapter_tool_call_result', $result, $input, $definition['name'], $mcp_tool, $server ) : $result;
 	}
 
